@@ -34,6 +34,14 @@ class NetStorage extends Service
 				return id
 			return -1
 
+		# Validate the name for a net. Returns true or an error message.
+		# When renaming a net, its current name is allowed.
+		@validateName = (name, currentName) =>
+			return true if not name or name is currentName
+			return "The name can't contain \"" if name.indexOf("\"") isnt -1
+			return "A net with this name already exists" if @getNetByName(name)
+			return true
+
 		# Add a new net to the storage
 		@addNet = (net) ->
 			if (net.name is "" or net.name is undefined or @getNetByName(net.name))
@@ -54,7 +62,7 @@ class NetStorage extends Service
 			@nets.splice(netId, 1)
 			@nets.push(getDefaultNet()) if @nets.length is 0
 			# Go to first net if current net has been deleted
-			if name is decodeURI($stateParams.name)
+			if name is $stateParams.name
 				$state.go "editor", name: @nets[0].name
 
 		# Search for a net in the storage by name

@@ -34,6 +34,13 @@ class @TransitionSystem extends @Net
 		state = new State(point)
 		@addNode(state)
 
+	# Deleting the init state also deletes the hidden node that marks it
+	deleteNode: (deleteNode) ->
+		isInitState = deleteNode is @getInitState()
+		super(deleteNode)
+		if isInitState
+			super(node) for node in @nodes when node.type is "initState"
+
 	# Get the nets init state
 	getInitState: ->
 		for node in @nodes when node.type is "initState"

@@ -207,8 +207,8 @@ class Converter extends Service
 					flows = @getAptBlockRows("flows", aptCode)
 					for flow in flows
 						transition = net.getNodeByText(flow.split(": {")[0])
-						preset = flow.split(": {")[1].split("}")[0].replace(", ", ",").split(",")
-						postset = flow.split("-> {")[1].split("}")[0].replace(", ", ",").split(",")
+						preset = @getAptList(flow.split(": {")[1].split("}")[0])
+						postset = @getAptList(flow.split("-> {")[1].split("}")[0])
 
 						# only create edges if they not already exist
 						for edge in preset
@@ -256,7 +256,7 @@ class Converter extends Service
 									net.addEdge(edge)
 
 					# add initial tokens
-					markings = @getAptBlock("initial_marking", aptCode).split("{")[1].split("}")[0].split(", ")
+					markings = @getAptList(@getAptBlock("initial_marking", aptCode).split("{")[1].split("}")[0])
 					for marking in markings
 						if @isPartOfString("*", marking)
 							number = marking.split("*")[0]
@@ -279,9 +279,16 @@ class Converter extends Service
 		@isPartOfString = (searchFor, searchIn) ->
 			searchIn.replace(searchFor, "") isnt searchIn
 
-		# get the text between the specified block and the next dot
+		# Keywords that start a new block. Other dots can be part of names and labels.
+		aptKeywords = "name|description|type|places|transitions|flows|initial_marking|final_markings|states|labels|arcs"
+		nextAptBlock = new RegExp("(?:^|\\s)\\.(?:#{aptKeywords})\\b")
+
+		# get the text between the specified block and the next block
 		@getAptBlock = (blockName, aptCode) ->
-			aptCode.split(".#{blockName}")[1].split(".")[0]
+			aptCode.split(new RegExp("(?:^|\\s)\\.#{blockName}\\b"))[1].split(nextAptBlock)[0]
+
+		# get the entries of a comma separated list
+		@getAptList = (list) -> (entry.trim() for entry in list.split(","))
 
 		@getAptBlockRows = (blockName, aptCode) ->
 			if @isPartOfString("\r\n", aptCode)

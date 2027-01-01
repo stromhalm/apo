@@ -5,7 +5,7 @@
 
 class SidenavController extends Controller
 
-	constructor: ($mdSidenav, $state, $stateParams, netStorageService, $mdDialog) ->
+	constructor: ($mdSidenav, $state, netStorageService, $mdDialog) ->
 
 		@newName = ""
 
@@ -23,11 +23,7 @@ class SidenavController extends Controller
 			$mdSidenav("left-menu").close()
 
 		# Validate the name of a new net
-		@nameValidation = (name) ->
-			return true if not name
-			return "\" is not allowed" if name.replace("\"", "") isnt name
-			return "A net with this name already exists" if netStorageService.getNetByName(name)
-			return true
+		@nameValidation = netStorageService.validateName
 
 		@showNameError = (form) ->
 			return false if not form?.netName
@@ -68,14 +64,10 @@ class SidenavController extends Controller
 		# load all nets, direct acess to storage for 2-way-binding
 		@nets = netStorageService.nets
 
-		# Get selected net from storage
-		net = netStorageService.getNetByName(decodeURI($stateParams.name))
-
-
 class Sidenav extends Directive
 	constructor: ->
 		return {
-			templateUrl: "/views/directives/sidenav.html"
+			templateUrl: "views/directives/sidenav.html"
 			controller: SidenavController
 			controllerAs: "sn"
 		}

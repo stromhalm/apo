@@ -10,4 +10,4 @@ class @StateTool extends @Tool
 		@description = "Create states"
 		@draggable = true
 
-	mouseDownOnCanvas: (net, point) -> net.addState(point)
+	clickOnCanvas: (net, point) -> net.addState(point)

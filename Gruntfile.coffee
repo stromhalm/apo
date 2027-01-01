@@ -212,7 +212,8 @@ module.exports = (grunt) ->
 				dest: '.temp/scripts/templates.js'
 				options:
 					htmlmin:
-						collapseBooleanAttributes:      true
+						# Would remove the value of our own draggable="node" attribute
+						collapseBooleanAttributes:      false
 						collapseWhitespace:             true
 						removeAttributeQuotes:          true
 						removeComments:                 true
@@ -375,10 +376,12 @@ module.exports = (grunt) ->
 
 	# Compiles the app with non-optimized build settings
 	# Places the build artifacts in the dist directory
-	# Runs unit tests via karma
+	# Runs unit tests via karma, using the same minified templates as the optimized build
 	# Enter the following command at the command line to execute this build task:
 	# grunt test
 	grunt.registerTask 'test', [
 		'build'
+		'ngtemplates'
+		'copy:dev'
 		'karma'
 	]

@@ -81,8 +81,9 @@ class Draggable extends Directive
 						.on('.drag', null)
 						.call(dragBehavior)
 
-				# Bind / unbind d3 simulation drag
-				$scope.$watch 'net.activeTool', ->
+				# Bind / unbind d3 simulation drag. Adding or deleting nodes creates a new simulation,
+				# dragging must not restart the old one.
+				$scope.$watchGroup ['net.activeTool', 'net.simulation'], ->
 					activeTool = getActiveTool()
 					if activeTool?.draggable
 						bindDrag()

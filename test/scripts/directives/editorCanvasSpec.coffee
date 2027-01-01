@@ -66,10 +66,7 @@ describe 'editorCanvas directive', ->
 		$provide.value 'formDialogService', {}
 		return
 
-	beforeEach inject ($compile, $rootScope, $templateCache, $timeout) ->
-		# The specs only need the canvas element, not the full template
-		$templateCache.put('views/directives/editorCanvas.html', '<div class="editor-canvas"><svg></svg></div>')
-
+	beforeEach inject ($compile, $rootScope, $timeout) ->
 		animationTimestamp = 0
 		originalRequestAnimationFrame = window.requestAnimationFrame
 		originalCancelAnimationFrame = window.cancelAnimationFrame
@@ -161,6 +158,32 @@ describe 'editorCanvas directive', ->
 
 		expect(scope.viewport.translateX).toBe 0
 		expect(scope.viewport.translateY).toBe 0
+
+	it 'drags the nodes with the current simulation', ->
+		# Collects the nodes that can be dragged with the given simulation
+		getDraggableNodes = (simulation) ->
+			nodes = []
+			behavior = (selection) -> nodes.push(selection.datum())
+			behavior.on = -> behavior
+			simulation.drag = -> behavior
+			d3.layout.force.and.returnValue(simulation)
+			nodes
+
+		first = new Place({id: 1, x: 20, y: 30})
+		second = new Place({id: 2, x: 200, y: 30})
+		activeTool.draggable = true
+
+		nodes = getDraggableNodes(buildSimulation())
+		mockNet.nodes.push(first)
+		scope.$digest()
+		expect(nodes).toContain first
+
+		# Adding a node creates a new simulation
+		nodes = getDraggableNodes(buildSimulation())
+		mockNet.nodes.push(second)
+		scope.$digest()
+		expect(nodes).toContain first
+		expect(nodes).toContain second
 
 	it 'creates a state when clicking the canvas with the states tool', ->
 		scope.net = new TransitionSystem({name: 'Spec TS'})

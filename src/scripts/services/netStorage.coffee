@@ -26,8 +26,7 @@ class NetStorage extends Service
 
 		# Restore all nets classes upon initialization
 		for net, index in @nets
-			@nets.splice(index, 1)
-			@nets.push(converterService.getNetFromData(net))
+			@nets[index] = converterService.getNetFromData(net)
 
 		# Search for a net
 		getNetIdByName = (name) =>

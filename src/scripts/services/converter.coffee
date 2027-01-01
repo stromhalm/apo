@@ -35,6 +35,7 @@ class Converter extends Service
 			switch edgeData.type
 				when "pnEdge" then return new PnEdge(edgeData)
 				when "tsEdge" then return new TsEdge(edgeData)
+				when "tsInitEdge" then return new TsInitEdge(edgeData)
 				else return new Edge(edgeData)
 
 		@getAptFromNet = (net) ->

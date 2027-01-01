@@ -35,3 +35,39 @@ describe 'netStorageService', ->
 		netStorageService.deleteNet(netName)
 		expect(netStorageService.getNetByName(netName)).toEqualData false
 	]
+
+	describe "restoring stored nets", ->
+		# The browser storage only contains plain data without class methods
+		toStoredData = (nets) -> JSON.parse(JSON.stringify(nets))
+
+		useStoredNets = (nets) ->
+			module ($provide) ->
+				$provide.value '$localStorage', {$default: -> {nets: toStoredData(nets)}}
+				return
+
+		it "should restore all nets in their original order", ->
+			names = ["first", "second", "third", "fourth"]
+			useStoredNets(new PetriNet({name: name}) for name in names)
+
+			inject (netStorageService) ->
+				expect(net.name for net in netStorageService.nets).toEqual names
+				expect(net instanceof PetriNet).toBe true for net in netStorageService.nets
+
+		it "should restore the edges of a transition system", ->
+			ts = new TransitionSystem({name: "foo"})
+			a = ts.addNode(new State({label: "a"}))
+			b = ts.addNode(new State({label: "b"}))
+			ts.addEdge(new TsEdge({source: a, target: b, right: 1, labelsRight: ["x"]}))
+			ts.setInitState(a)
+			useStoredNets([ts])
+
+			inject (netStorageService, converterService) ->
+				# Restore twice, as the restored net is stored again
+				restored = netStorageService.nets[0]
+				restored = converterService.getNetFromData(toStoredData(restored))
+
+				[edge, initEdge] = restored.edges
+				expect(edge instanceof TsEdge).toBe true
+				expect([edge.source.label, edge.target.label, edge.getText()]).toEqual ["a", "b", "x"]
+				expect(initEdge instanceof TsInitEdge).toBe true
+				expect(restored.getInitState().label).toBe "a"

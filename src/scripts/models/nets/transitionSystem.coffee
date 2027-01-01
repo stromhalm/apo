@@ -10,7 +10,7 @@ class @TransitionSystem extends @Net
 
 		@edges = (
 			for edge in @edges
-				if edge.type == 'tsInitEdge' then new TsInitEdge(edge) else new TsEdge(node)
+				if edge.type == 'tsInitEdge' then new TsInitEdge(edge) else new TsEdge(edge)
 		)
 
 		# Setup for the transition systems tools in the right order

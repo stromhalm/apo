@@ -4,7 +4,7 @@
 ###
 
 class MenubarController extends Controller
-	constructor: ($mdDialog, netStorageService, $state, aptService, $http, formDialogService, converterService, $timeout, $rootScope) ->
+	constructor: ($mdDialog, netStorageService, $state, aptService, $http, formDialogService, converterService, renameDialogService, $timeout, $rootScope) ->
 
 		@releaseMenuFocus = (event) ->
 			button = event?.currentTarget ? event?.target?.closest?('button')
@@ -21,10 +21,7 @@ class MenubarController extends Controller
 				formElements: [{
 					type: "text"
 					name: "Name"
-					validation: (value) ->
-						return "The name can't contain \"" if value and value.replace("\"", "") isnt value
-						return "A net with this name already exists" if value and netStorageService.getNetByName(value)
-						return true
+					validation: netStorageService.validateName
 				}]
 			.then (formElements) ->
 				if formElements
@@ -34,26 +31,7 @@ class MenubarController extends Controller
 					success = netStorageService.addNet(newNet)
 					$state.go "editor", name: newNet.name if success isnt false
 
-		@renameNet = (oldName, event) ->
-			formDialogService.runDialog({
-				title: "Rename Net"
-				text: "Enter a new name for the net."
-				event: event
-				formElements: [{
-					type: "text"
-					name: "New Name"
-					value: oldName
-					validation: (value) ->
-						return "The name can't contain \"" if value and value.replace("\"", "") isnt value
-						return "A net with this name already exists" if value and netStorageService.getNetByName(value)
-						return true
-				}]
-			})
-			.then (formElements) ->
-				if formElements
-					newName = formElements[0].value
-					netStorageService.renameNet(oldName, newName)
-					$state.go "editor", name: newName
+		@renameNet = (oldName, event) -> renameDialogService.open(oldName, event)
 
 		@deleteNet = (net, event) ->
 			$mdDialog.show $mdDialog.confirm
@@ -127,7 +105,7 @@ class MenubarController extends Controller
 
 					# Normalize online?
 					if formElements[2].value is true and $rootScope.online
-						apt.normalizeApt(formElements[1].value).then (response) ->
+						aptService.normalizeApt(formElements[1].value).then (response) ->
 							
 							if response.data.error
 								$mdDialog.show(
@@ -159,7 +137,7 @@ class MenubarController extends Controller
 class Menubar extends Directive
 	constructor: ->
 		return {
-			templateUrl: "/views/directives/menubar.html"
+			templateUrl: "views/directives/menubar.html"
 			controller: MenubarController
 			controllerAs: "mb"
 		}

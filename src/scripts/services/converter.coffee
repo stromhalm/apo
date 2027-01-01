@@ -279,9 +279,13 @@ class Converter extends Service
 		@isPartOfString = (searchFor, searchIn) ->
 			searchIn.replace(searchFor, "") isnt searchIn
 
-		# get the text between the specified block and the next dot
+		# Keywords that start a new block. Other dots can be part of names and labels.
+		aptKeywords = "name|description|type|places|transitions|flows|initial_marking|final_markings|states|labels|arcs"
+		nextAptBlock = new RegExp("(?:^|\\s)\\.(?:#{aptKeywords})\\b")
+
+		# get the text between the specified block and the next block
 		@getAptBlock = (blockName, aptCode) ->
-			aptCode.split(".#{blockName}")[1].split(".")[0]
+			aptCode.split(new RegExp("(?:^|\\s)\\.#{blockName}\\b"))[1].split(nextAptBlock)[0]
 
 		@getAptBlockRows = (blockName, aptCode) ->
 			if @isPartOfString("\r\n", aptCode)

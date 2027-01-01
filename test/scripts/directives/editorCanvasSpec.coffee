@@ -61,14 +61,14 @@ describe 'editorCanvas directive', ->
 		$provide.value '$state',
 			go: jasmine.createSpy('go')
 		$provide.value '$stateParams',
-			name: encodeURI(mockNet.name)
+			name: mockNet.name
 		$provide.value 'converterService', {}
 		$provide.value 'formDialogService', {}
 		return
 
 	beforeEach inject ($compile, $rootScope, $templateCache, $timeout) ->
 		# The specs only need the canvas element, not the full template
-		$templateCache.put('/views/directives/editorCanvas.html', '<div class="editor-canvas"><svg></svg></div>')
+		$templateCache.put('views/directives/editorCanvas.html', '<div class="editor-canvas"><svg></svg></div>')
 
 		animationTimestamp = 0
 		originalRequestAnimationFrame = window.requestAnimationFrame
@@ -161,3 +161,17 @@ describe 'editorCanvas directive', ->
 
 		expect(scope.viewport.translateX).toBe 0
 		expect(scope.viewport.translateY).toBe 0
+
+	it 'creates a state when clicking the canvas with the states tool', ->
+		scope.net = new TransitionSystem({name: 'Spec TS'})
+		scope.net.setActiveTool(new StateTool())
+		event =
+			target: svgElement
+			clientX: 170
+			clientY: 130
+
+		scope.mouseDownOnCanvas(event)
+		scope.mouseUpOnCanvas(event)
+		scope.clickOnCanvas(event)
+
+		expect([node.type, node.x, node.y] for node in scope.net.nodes).toEqual [['state', 70, 80]]

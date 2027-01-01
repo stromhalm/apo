@@ -4,7 +4,7 @@
 ###
 
 class TopbarController extends Controller
-	constructor: (netStorageService, $mdDialog, formDialogService, $state) ->
+	constructor: (netStorageService, $mdDialog, renameDialogService) ->
 
 		@releaseMenuFocus = (event) ->
 			button = event?.currentTarget ? event?.target?.closest?('button')
@@ -12,26 +12,7 @@ class TopbarController extends Controller
 			document.activeElement?.blur?()
 			return
 
-		@renameNet = (oldName, event) ->
-			formDialogService.runDialog({
-				title: "Rename Net"
-				text: "Enter a new name for the net."
-				event: event
-				formElements: [{
-					type: "text"
-					name: "New Name"
-					value: oldName
-					validation: (value) ->
-						return "The name can't contain \"" if value and value.replace("\"", "") isnt value
-						return "A net with this name already exists" if value and value isnt oldName and netStorageService.getNetByName(value)
-						return true
-				}]
-			})
-			.then (formElements) ->
-				if formElements
-					newName = formElements[0].value
-					netStorageService.renameNet(oldName, newName)
-					$state.go "editor", name: newName
+		@renameNet = (oldName, event) -> renameDialogService.open(oldName, event)
 
 		# Delete all nets. Confirms the reset via dialog
 		@resetStorage = (event) ->
@@ -62,7 +43,7 @@ class Topbar extends Directive
 		return {
 			controller: TopbarController
 			controllerAs: "tb"
-			templateUrl: "/views/directives/topbar.html"
+			templateUrl: "views/directives/topbar.html"
 		}
 
 class AboutController extends Controller

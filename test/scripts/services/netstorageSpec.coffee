@@ -36,6 +36,26 @@ describe 'netStorageService', ->
 		expect(netStorageService.getNetByName(netName)).toEqualData false
 	]
 
+	it "should delete a net with a percent sign in its name", ->
+		module ($provide) ->
+			$provide.value '$stateParams', {name: "50%"}
+			$provide.value '$state', {go: jasmine.createSpy('go')}
+			return
+
+		inject (netStorageService, $state) ->
+			netStorageService.addNet(new PetriNet({name: "50%"}))
+			netStorageService.deleteNet("50%")
+			expect(netStorageService.getNetByName("50%")).toBe false
+			expect($state.go).toHaveBeenCalled()
+
+	it "should validate the names of nets", inject ['netStorageService', (netStorageService) ->
+		netStorageService.addNet(new PetriNet({name: "foo"}))
+		expect(netStorageService.validateName("bar")).toBe true
+		expect(netStorageService.validateName("foo")).toBe "A net with this name already exists"
+		expect(netStorageService.validateName("foo", "foo")).toBe true
+		expect(netStorageService.validateName("b\"ar")).toBe "The name can't contain \""
+	]
+
 	describe "restoring stored nets", ->
 		# The browser storage only contains plain data without class methods
 		toStoredData = (nets) -> JSON.parse(JSON.stringify(nets))

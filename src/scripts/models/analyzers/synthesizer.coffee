@@ -16,10 +16,7 @@ class @Synthesizer extends @Analyzer
 				name: "Name of the new petri net"
 				type: "text"
 				value: "Synthesis of #{currentNet.name}"
-				validation: (name) ->
-					return "The name can't contain \"" if name and name.replace("\"", "") isnt name
-					return "A net with this name already exists" if name and netStorageService.getNetByName(name)
-					return true
+				validation: netStorageService.validateName
 			}
 			{
 				name: "[k]-bounded"

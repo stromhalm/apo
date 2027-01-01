@@ -1,5 +1,5 @@
 <div class="editor-canvas" ng-class="{ 'is-panning': isPanningCanvas }">
-   <svg class="canvas-surface" ng-class="{ 'is-panning': isPanningCanvas }" ng-hide="error" ng-if="net"
+   <svg class="canvas-surface" ng-class="{ 'is-panning': isPanningCanvas }" ng-if="net"
       ng-click="clickOnCanvas($event)"
       ng-dblclick="dblClickOnCanvas($event)"
       ng-mousedown="mouseDownOnCanvas($event)"
@@ -40,33 +40,20 @@
                <rect ng-if="node.shape == 'rect'" class="{{ node.type }} node" ng-class="{firable: net.isFirable(node)}" ng-attr-width="{{ node.width }}" ng-attr-height="{{ node.height }}"></rect>
                <text ng-attr-x="{{ node.labelXoffset }}" ng-attr-y="{{ node.labelYoffset }}" class="label nodeLabel">{{ node.getText() }}</text>
                <text x="0" y="4" class="label token">{{ node.getTokenLabel() }}</text>
-               <path class="edge self-edge" id="self-edge-{{ node.id }}" d="" style="marker-end: url('#endArrow');"></path>
-               <text dy="-4" class="label self-edge-label">
+               <path ng-if="node.getSelfEdgeText()" class="edge self-edge" id="self-edge-{{ node.id }}" ng-attr-d="{{ node.getSelfEdgePath() }}" style="marker-end: url('#endArrow');"></path>
+               <text ng-if="node.getSelfEdgeText()" dy="-4" class="label self-edge-label">
                   <textPath startOffset="50%" class="text" xlink:href="{{ '#self-edge-' + node.id }}">{{ node.getSelfEdgeText() }}</textPath>
                </text>
             </g>
          </g>
       </g>
    </svg>
-   <div class="canvas-zoom-controls" ng-if="net && !error">
+   <div class="canvas-zoom-controls" ng-if="net">
       <md-button class="md-icon-button zoom-button" aria-label="Zoom out" ng-click="zoomOut($event)">
          <ng-md-icon icon="remove" size="18" aria-label="Zoom out"></ng-md-icon>
       </md-button>
       <md-button class="md-icon-button zoom-button" aria-label="Zoom in" ng-click="zoomIn($event)">
          <ng-md-icon icon="add" size="18" aria-label="Zoom in"></ng-md-icon>
       </md-button>
-   </div>
-   <div class="error-canvas" ng-if="error" layout="row" layout-align="center center">
-      <md-card class="error-card" flex>
-         <md-card-title>
-            <md-card-title-text>
-               <span class="md-headline">Rendering Error</span>
-               <span class="md-subhead">The editor couldn't render this net. There was probably a syntax error at the APT import.</span>
-            </md-card-title-text>
-         </md-card-title>
-         <md-card-actions layout="row" layout-align="end center">
-            <md-button ng-click="deleteNet()" class="md-primary">Delete This Net</md-button>
-         </md-card-actions>
-      </md-card>
    </div>
 </div>

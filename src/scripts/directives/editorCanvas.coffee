@@ -15,10 +15,7 @@ class EditorCanvasController extends Controller
 		lineWheelFactor = 16
 		wheelPanFactor = 1
 
-		# Delete net via the error card
-		$scope.deleteNet = () -> netStorageService.deleteNet($scope.net.name)
-
-		$scope.net = netStorageService.getNetByName(decodeURI($stateParams.name))
+		$scope.net = netStorageService.getNetByName($stateParams.name)
 
 		if not $scope.net
 			$state.go "editor", name: netStorageService.nets[0].name
@@ -657,6 +654,6 @@ class EditorCanvasController extends Controller
 class EditorCanvas extends Directive
 	constructor: ->
 		return {
-			templateUrl: "/views/directives/editorCanvas.html"
+			templateUrl: "views/directives/editorCanvas.html"
 			controller: EditorCanvasController
 		}

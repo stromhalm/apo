@@ -12,7 +12,7 @@
 		"url": "https://github.com/stromhalm/apo"
 	},
 	"engines": {
-		"node": ">=0.10.0"
+		"node": ">=18"
 	},
 	"private": true,
 	"scripts": {
@@ -35,7 +35,6 @@
 		"grunt-contrib-uglify": "5.0.x",
 		"grunt-contrib-watch": "1.1.x",
 		"grunt-angular-templates": "1.2.x",
-		"grunt-hash": "0.5.x",
 		"grunt-hustler": "4.0.x",
 		"grunt-include-source": "1.1.x",
 		"grunt-karma": "4.0.x",

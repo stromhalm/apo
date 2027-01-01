@@ -81,9 +81,9 @@ class Converter extends Service
 				for edge in net.edges
 					if edge.type is "tsEdge"
 						if edge.left >= 1 and edge.labelsLeft.length isnt 0
-							rows.push "" + target.getText() + " " + label + " " + source.getText() for label in edge.labelsLeft
+							rows.push "" + edge.target.getText() + " " + label + " " + edge.source.getText() for label in edge.labelsLeft
 						if edge.right >= 1 and edge.labelsRight.length isnt 0
-							rows.push "" + source.getText() + " " + label + " " + target.getText() for label in edge.labelsRight
+							rows.push "" + edge.source.getText() + " " + label + " " + edge.target.getText() for label in edge.labelsRight
 
 			# convert petri nets
 			else if net.type is "pn"

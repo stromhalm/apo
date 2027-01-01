@@ -12,7 +12,6 @@ class @Analyzer
 		@offlineCapable = false
 
 	run: (apt, netStorageService, converterService, currentNet, formDialogService, event, internetConnection) ->
-		analyzer = @analyze
 		formElements = @inputOptions(currentNet, netStorageService)
 		outputElements = []
 		@staticError = @initialError
@@ -29,9 +28,28 @@ class @Analyzer
 			net: currentNet
 			formElements: formElements
 			outputElements: outputElements
-			onComplete: (inputOptions) ->
-				analyzer(inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService)
+			onComplete: (inputOptions) =>
+				@analyze(inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService)
 
 	initialError: (currentNet) -> false
 	inputOptions: (currentNet, netStorageService) ->
 	analyze: (inputOptions, apt, currentNet, converterService, netStorageService) ->
+
+	# Wait for the APT server's response. Errors are shown in the dialog.
+	handleResponse: (request, outputElements, formDialogService, onSuccess) ->
+		showError = (message) ->
+			outputElements.splice(0)
+			outputElements.push({
+				name: "Error"
+				value: message
+				type: "text"
+				flex: 100
+				touched: true
+				validation: -> "" # show as invalid
+			})
+			formDialogService.scrollToBottom()
+
+		request.then(
+			(response) -> if response.data.error then showError(response.data.error) else onSuccess(response.data)
+			-> showError("Couldn't connect to server!")
+		)

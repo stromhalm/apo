@@ -55,3 +55,37 @@ describe 'converterService', ->
 		expect(net.getPostset(t)).toEqual [a, b, c]
 		expect(parseInt(place.tokens) for place in [a, b, c]).toEqual [1, 1, 2]
 	]
+
+	it "should only send names to the server that it accepts", inject ['converterService', (converterService) ->
+		pn = new PetriNet({name: "foo"})
+		place = pn.addNode(new Place({label: "Lager-Süd", tokens: 1}))
+		transition = pn.addNode(new Transition({label: "1.t"}))
+		pn.addEdge(new PnEdge({source: place, target: transition, right: 1}))
+
+		apt = converterService.getServerAptFromNet(pn)
+		expect(converterService.getAptBlockRows("places", apt)).toEqual ["Lager_x2d_S_xfc_d"]
+		expect(converterService.getAptBlockRows("transitions", apt)).toEqual ["_x31__x2e_t"]
+		expect(converterService.getAptBlockRows("flows", apt)).toEqual ["_x31__x2e_t: {1*Lager_x2d_S_xfc_d} -> {}"]
+
+		net = converterService.getNetFromServerApt(apt)
+		expect(node.label for node in net.nodes).toEqual ["Lager-Süd", "1.t"]
+	]
+
+	it "should restore the names of a transition system from the server", inject ['converterService', (converterService) ->
+		ts = new TransitionSystem({name: "foo"})
+		a = ts.addNode(new State({label: "s.0", labelsToSelf: ["z-1"]}))
+		b = ts.addNode(new State({}))
+		ts.addEdge(new TsEdge({source: a, target: b, right: 1, labelsRight: ["x.1"], left: 1, labelsLeft: ["y_1"]}))
+		ts.setInitState(a)
+
+		apt = converterService.getServerAptFromNet(ts)
+		expect(converterService.getAptBlockRows("states", apt)).toEqual ["s_x2e_0[initial]", "1"]
+		expect(converterService.getAptBlockRows("labels", apt)).toEqual ["y_1", "x_x2e_1", "z_x2d_1"]
+
+		net = converterService.getNetFromServerApt(apt)
+		expect(net.getInitState().label).toBe "s.0"
+		expect(net.getInitState().labelsToSelf).toEqual ["z-1"]
+		labels = []
+		labels = labels.concat(edge.labelsLeft, edge.labelsRight) for edge in net.edges when edge.type is "tsEdge"
+		expect(labels.sort()).toEqual ["x.1", "y_1"]
+	]

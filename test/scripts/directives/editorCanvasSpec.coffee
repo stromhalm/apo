@@ -198,3 +198,17 @@ describe 'editorCanvas directive', ->
 		scope.clickOnCanvas(event)
 
 		expect([node.type, node.x, node.y] for node in scope.net.nodes).toEqual [['state', 70, 80]]
+
+	it 'updates the simulation when moving the init state', ->
+		ts = new TransitionSystem({name: 'Spec TS'})
+		first = ts.addState(new Point({x: 20, y: 30}))
+		second = ts.addState(new Point({x: 200, y: 30}))
+		ts.setInitState(first)
+		ts.refresh = mockNet.refresh
+		scope.net = ts
+		scope.$digest()
+
+		ts.setInitState(second)
+		scope.$digest()
+		expect(ts.simulation.nodes.calls.mostRecent().args[0]).toBe ts.nodes
+		expect(ts.simulation.links.calls.mostRecent().args[0]).toBe ts.edges

@@ -17,12 +17,13 @@ class @ExamineLts extends @Analyzer
 
 	# connect to angular-apt
 	analyze: (inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService) ->
-		aptNet = converterService.getAptFromNet(currentNet)
-		apt.examineLts(aptNet).then (response) ->
+		aptNet = converterService.getServerAptFromNet(currentNet)
+		@handleResponse apt.examineLts(aptNet), outputElements, formDialogService, (data) ->
 			outputElements.splice(0) while outputElements.length > 0 # clear outputElements
-			for test, result of response.data
+			for test, result of data
 				result = "Yes" if result is true
 				result = "No" if result is false
+				result = converterService.decodeName(result) if typeof result is "string"
 				outputElements.push(
 					{
 						name: test

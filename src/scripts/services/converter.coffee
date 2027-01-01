@@ -38,7 +38,33 @@ class Converter extends Service
 				when "tsInitEdge" then return new TsInitEdge(edgeData)
 				else return new Edge(edgeData)
 
-		@getAptFromNet = (net) ->
+		# The APT server only accepts names made of letters, digits and underscores that don't start with a digit.
+		# Numbers are fine as well. All other characters are replaced by their char code, e.g. "p.1" by "p_x2e_1".
+		encodeName = (name) ->
+			name = String(name)
+			return name if /^\d+$/.test(name)
+			name.replace(/^\d|[^A-Za-z0-9_]/g, (char) -> "_x#{char.charCodeAt(0).toString(16)}_")
+
+		@decodeName = (name) ->
+			String(name).replace(/_x([0-9a-f]+)_/g, (match, code) -> String.fromCharCode(parseInt(code, 16)))
+
+		# Get APT code with names that are accepted by the APT server
+		@getServerAptFromNet = (net) -> @getAptFromNet(net, encodeName)
+
+		# Create a net from the APT server's response
+		@getNetFromServerApt = (aptCode) ->
+			net = @getNetFromApt(aptCode)
+			return net if not net
+			node.label = @decodeName(node.label) for node in net.nodes
+			for node in net.nodes when node.labelsToSelf
+				node.labelsToSelf = (@decodeName(label) for label in node.labelsToSelf)
+			for edge in net.edges when edge.type is "tsEdge"
+				edge.labelsLeft = (@decodeName(label) for label in edge.labelsLeft)
+				edge.labelsRight = (@decodeName(label) for label in edge.labelsRight)
+			net
+
+		@getAptFromNet = (net, formatName = (name) -> name) ->
+			getName = (node) -> formatName(node.getText())
 			code = ""
 			rows = []
 			rows.push ".name \"#{net.name}\""
@@ -56,7 +82,7 @@ class Converter extends Service
 						initial = "[initial]"
 					else
 						initial = ""
-					rows.push state.getText() + initial
+					rows.push getName(state) + initial
 				rows.push ""
 
 				# add labels
@@ -70,20 +96,20 @@ class Converter extends Service
 					if node.type is "state"
 						labels.push label for label in node.labelsToSelf when labels.indexOf(label) is -1
 
-				rows.push label for label in labels
+				rows.push formatName(label) for label in labels
 				rows.push ""
 
 				# add arcs
 				rows.push ".arcs"
 				for state in net.nodes when state.type is "state"
 					for labelToSelf in state.labelsToSelf
-						rows.push state.getText() + " " + labelToSelf + " " + state.getText()
+						rows.push getName(state) + " " + formatName(labelToSelf) + " " + getName(state)
 				for edge in net.edges
 					if edge.type is "tsEdge"
 						if edge.left >= 1 and edge.labelsLeft.length isnt 0
-							rows.push "" + edge.target.getText() + " " + label + " " + edge.source.getText() for label in edge.labelsLeft
+							rows.push "" + getName(edge.target) + " " + formatName(label) + " " + getName(edge.source) for label in edge.labelsLeft
 						if edge.right >= 1 and edge.labelsRight.length isnt 0
-							rows.push "" + edge.source.getText() + " " + label + " " + edge.target.getText() for label in edge.labelsRight
+							rows.push "" + getName(edge.source) + " " + formatName(label) + " " + getName(edge.target) for label in edge.labelsRight
 
 			# convert petri nets
 			else if net.type is "pn"
@@ -93,27 +119,27 @@ class Converter extends Service
 				# add places
 				rows.push ".places"
 				for place in net.nodes when place.type is "place"
-					rows.push place.getText()
+					rows.push getName(place)
 				rows.push ""
 
 				# add transitions
 				rows.push ".transitions"
 				for transition in net.nodes when transition.type is "transition"
-					rows.push transition.getText()
+					rows.push getName(transition)
 				rows.push ""
 
 				# add flows
 				rows.push ".flows"
 				for transition in net.nodes when transition.type is "transition"
-					row = transition.getText() + ": {"
+					row = getName(transition) + ": {"
 					preset = net.getPreset(transition)
 					for place, index in preset
-						row += net.getEdgeWeight(place, transition) + "*" + place.getText()
+						row += net.getEdgeWeight(place, transition) + "*" + getName(place)
 						row += ", " if index isnt preset.length - 1
 					row += "} -> {"
 					postset = net.getPostset(transition)
 					for place, index in postset
-						row += net.getEdgeWeight(transition, place) + "*" + place.getText()
+						row += net.getEdgeWeight(transition, place) + "*" + getName(place)
 						row += ", " if index isnt postset.length - 1
 					row += "}"
 					rows.push row
@@ -124,7 +150,7 @@ class Converter extends Service
 				placesWithTokens = []
 				placesWithTokens.push place for place in net.nodes when place.type is "place" and place.tokens >= 1
 				for place, index in placesWithTokens
-					row += place.tokens + "*" + place.getText()
+					row += place.tokens + "*" + getName(place)
 					row += ", " if index isnt placesWithTokens.length - 1
 				row += "}"
 				rows.push row

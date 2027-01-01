@@ -34,6 +34,9 @@ class NetStorage extends Service
 				return id
 			return -1
 
+		# Open the first net. The reload is needed if it has the same name as the net that was open before.
+		openFirstNet = => $state.go("editor", {name: @nets[0].name}, {reload: true})
+
 		# Validate the name for a net. Returns true or an error message.
 		# When renaming a net, its current name is allowed.
 		@validateName = (name, currentName) =>
@@ -63,7 +66,7 @@ class NetStorage extends Service
 			@nets.push(getDefaultNet()) if @nets.length is 0
 			# Go to first net if current net has been deleted
 			if name is $stateParams.name
-				$state.go "editor", name: @nets[0].name
+				openFirstNet()
 
 		# Search for a net in the storage by name
 		@getNetByName = (name) ->
@@ -74,4 +77,4 @@ class NetStorage extends Service
 		@resetStorage = ->
 			@nets.splice(0, 1) while @nets.length > 0
 			@nets.push(getDefaultNet())
-			$state.go "editor", name: @nets[0].name
+			openFirstNet()

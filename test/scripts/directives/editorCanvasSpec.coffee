@@ -41,7 +41,10 @@ describe 'editorCanvas directive', ->
 
 	beforeEach module 'app'
 
-	beforeEach module ($provide) ->
+	beforeEach module ($provide, $urlRouterProvider) ->
+		# Keep the router from loading the editor page
+		$urlRouterProvider.deferIntercept()
+
 		activeTool = buildTool()
 		mockNet =
 			name: 'Spec Net'
@@ -61,8 +64,12 @@ describe 'editorCanvas directive', ->
 			name: encodeURI(mockNet.name)
 		$provide.value 'converterService', {}
 		$provide.value 'formDialogService', {}
+		return
 
-	beforeEach inject ($compile, $rootScope, $timeout) ->
+	beforeEach inject ($compile, $rootScope, $templateCache, $timeout) ->
+		# The specs only need the canvas element, not the full template
+		$templateCache.put('/views/directives/editorCanvas.html', '<div class="editor-canvas"><svg></svg></div>')
+
 		animationTimestamp = 0
 		originalRequestAnimationFrame = window.requestAnimationFrame
 		originalCancelAnimationFrame = window.cancelAnimationFrame

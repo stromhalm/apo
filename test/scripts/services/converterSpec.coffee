@@ -1,0 +1,24 @@
+describe 'converterService', ->
+	beforeEach module 'app'
+
+	# Creates a transition system with arcs in both directions and a self loop
+	createTransitionSystem = ->
+		ts = new TransitionSystem({name: "foo"})
+		a = ts.addNode(new State({label: "a", labelsToSelf: ["z"]}))
+		b = ts.addNode(new State({label: "b"}))
+		ts.addEdge(new TsEdge({source: a, target: b, right: 1, labelsRight: ["x", "y"], left: 1, labelsLeft: ["w"]}))
+		ts.setInitState(a)
+		ts
+
+	it "should export the arcs of a transition system", inject ['converterService', (converterService) ->
+		apt = converterService.getAptFromNet(createTransitionSystem())
+		arcs = converterService.getAptBlockRows("arcs", apt)
+		expect(arcs).toEqual ["a z a", "b w a", "a x b", "a y b"]
+	]
+
+	it "should preserve a transition system when exporting and importing it", inject ['converterService', (converterService) ->
+		apt = converterService.getAptFromNet(createTransitionSystem())
+		net = converterService.getNetFromApt(apt)
+		expect(net.getInitState().getText()).toBe "a"
+		expect(converterService.getAptBlockRows("arcs", converterService.getAptFromNet(net)).sort()).toEqual ["a x b", "a y b", "a z a", "b w a"]
+	]

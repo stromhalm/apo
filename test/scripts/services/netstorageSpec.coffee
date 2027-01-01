@@ -48,6 +48,27 @@ describe 'netStorageService', ->
 			expect(netStorageService.getNetByName("50%")).toBe false
 			expect($state.go).toHaveBeenCalled()
 
+	describe "with the changed sample net open", ->
+		beforeEach module ($provide) ->
+			$provide.value '$stateParams', {name: "Sample Net"}
+			$provide.value '$state', {go: jasmine.createSpy('go')}
+			return
+
+		beforeEach inject (netStorageService) ->
+			netStorageService.getNetByName("Sample Net").addNode(new Place({label: "new"}))
+
+		expectFreshSampleNet = inject (netStorageService, $state) ->
+			expect(node.label for node in netStorageService.getNetByName("Sample Net").nodes).toEqual ["p1", "p2", "t1"]
+			expect($state.go).toHaveBeenCalledWith("editor", {name: "Sample Net"}, {reload: true})
+
+		it "should open a fresh sample net after deleting it", ->
+			inject (netStorageService) -> netStorageService.deleteNet("Sample Net")
+			expectFreshSampleNet()
+
+		it "should open a fresh sample net after resetting the storage", ->
+			inject (netStorageService) -> netStorageService.resetStorage()
+			expectFreshSampleNet()
+
 	it "should validate the names of nets", inject ['netStorageService', (netStorageService) ->
 		netStorageService.addNet(new PetriNet({name: "foo"}))
 		expect(netStorageService.validateName("bar")).toBe true

@@ -71,6 +71,12 @@ APO uses several frameworks and libraries:
 * [AngularFun](https://github.com/CaryLandholt/AngularFun) – A good starting point for modern web development
 * [Netlify](http://netlify.com) – Hosting and Continuous Deployment
 
+### Running the tests
+```bash
+$ grunt test
+```
+builds APO and runs the unit tests in Firefox, which must be installed.
+
 ### Contribute
 If you find a bug in the source code or a mistake in the documentation, you can help by submitting an [issue](https://github.com/stromhalm/apo/issues) to the repository.  Even better, you can submit a [Pull Request](https://github.com/stromhalm/apo/pulls) with a fix.
 

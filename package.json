@@ -19,6 +19,7 @@
 		"test": "grunt test"
 	},
 	"devDependencies": {
+		"angular-mocks": "1.8.2",
 		"coffeescript": "1.x",
 		"coffeelint": "2.1.x",
 		"connect-modrewrite": "^0.10.2",
@@ -41,7 +42,7 @@
 		"grunt-ng-classify": "^3.0.x",
 		"karma": "~0.13.22",
 		"karma-coffee-preprocessor": "0.2.1",
-		"karma-firefox-launcher": "1.0.x",
+		"karma-firefox-launcher": "2.1.x",
 		"karma-jasmine": "~0.2.0",
 		"karma-spec-reporter": "0.0.13",
 		"load-grunt-tasks": "5.1.x",

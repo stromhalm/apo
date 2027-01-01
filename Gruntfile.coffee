@@ -137,9 +137,10 @@ module.exports = (grunt) ->
 					browsers: [
 						'Firefox'
 					]
-					captureTimeout: 5000
+					captureTimeout: 60000
 					colors: true
 					files: cdnJs.concat([
+						'node_modules/angular-mocks/angular-mocks.js'
 						'dist/**/main.js'
 						'dist/**/*.js'
 						'test/**/*.{coffee,js}'

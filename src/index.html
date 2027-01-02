@@ -9,9 +9,9 @@
 		<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
 		<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
 
-		<!-- Include CSS files from CDN -->
-		<% for (i=0; i < config.cdnCss.length; i++) { %>
-			<link rel="stylesheet" href="<%= config.cdnCss[i] %>" />
+		<!-- Include CSS files from local packages -->
+		<% for (i=0; i < config.vendorCss.length; i++) { %>
+			<link rel="stylesheet" href="vendor/<%= config.vendorCss[i] %>" />
 		<% } %>
 
 		<!-- Include local CSS files -->
@@ -39,9 +39,9 @@
 		   </md-content>
 		</div>
 
-		<!-- Include JS files from CDN -->
-		<% for (i=0; i < config.cdnJs.length; i++) { %>
-			<script src="<%= config.cdnJs[i] %>"></script>
+		<!-- Include JS files from local packages -->
+		<% for (i=0; i < config.vendorJs.length; i++) { %>
+			<script src="vendor/<%= config.vendorJs[i] %>"></script>
 		<% } %>
 
 		<!-- Include all JS files from scripts folder -->

@@ -113,3 +113,27 @@ describe 'converterService', ->
 		expect(converterService.getNetFromApt(pn.replace('marking {p}', 'marking {q}'))).toBe false
 		expect(converterService.getNetFromApt(pn.replace('marking {p}', 'marking {}')).type).toBe 'pn'
 		expect(converterService.getNetFromApt('.name "X"\n.type LTS\n.states\na\n.labels\nx\n.arcs\na x b\n')).toBe false
+
+	it 'restores both endpoints by id even after deletions and reordering', inject (converterService) ->
+		pn = new PetriNet({name: 'PN'})
+		a = pn.addNode(new Place({tokens: 3}))
+		b = pn.addNode(new Place({}))
+		t = pn.addNode(new Transition({}))
+		pn.deleteNode(b)
+		pn.addEdge(new PnEdge({source: a, target: t, right: 2}))
+		pn.nodes.reverse()
+		restored = converterService.getNetFromData(angular.fromJson(angular.toJson(pn)))
+		expect(restored.edges[0].source).toBe restored.nodes[1]
+		expect(restored.edges[0].target).toBe restored.nodes[0]
+		expect(restored.fireTransition(restored.nodes[0])).toBe true
+		expect(restored.nodes[1].tokens).toBe 1
+
+	it 'imports weighted flows by id with a separate display label and Windows line breaks', inject (converterService) ->
+		code = [
+			'.name "Test"', '.type PN', '.places', 'p', '.transitions', 't[label="go"]',
+			'.flows', 't: {2*p} -> {3*p}', '.initial_marking {4*p}'
+		].join('\r\n')
+		pn = converterService.getNetFromApt(code)
+		expect(pn.edges.length).toBe 1
+		expect(pn.fireTransition(pn.getNodeByText('go'))).toBe true
+		expect(pn.getNodeByText('p').tokens).toBe 5

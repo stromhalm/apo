@@ -27,9 +27,6 @@ class EditorCanvasController extends Controller
 		isFiniteNumber = (value) ->
 			isFinite(value)
 
-		isForceSimulation = (simulation) ->
-			typeof simulation?.stop is 'function' and typeof simulation?.size is 'function' and typeof simulation?.resume is 'function'
-
 		normalizeNodePosition = (node) ->
 			node.x = if isFiniteNumber(node.x) then node.x else if isFiniteNumber(node.px) then node.px else 0
 			node.y = if isFiniteNumber(node.y) then node.y else if isFiniteNumber(node.py) then node.py else 0
@@ -162,10 +159,12 @@ class EditorCanvasController extends Controller
 		suppressCanvasClick = false
 		suppressCanvasDoubleClick = false
 
+		simulation = null
+
 		# Adjust SVG canvas on window resize
 		resize = ->
-			return if not isForceSimulation($scope.net.simulation)
-			$scope.net.simulation.size([
+			return unless simulation
+			simulation.size([
 				if window.innerWidth > 960 then window.innerWidth - 245 else window.innerWidth
 				$scope.height = window.innerHeight - 146
 			]).resume()
@@ -173,10 +172,10 @@ class EditorCanvasController extends Controller
 		window.addEventListener('resize', resize)
 
 		# Initialize d3 force layout
-		$scope.net.refresh = ->
-			$scope.net.simulation.stop() if isForceSimulation($scope.net.simulation)
+		refresh = ->
+			simulation?.stop()
 			normalizeNodePosition(node) for node in $scope.net.nodes
-			$scope.net.simulation = d3.layout.force()
+			simulation = d3.layout.force()
 				.nodes($scope.net.nodes)
 				.links($scope.net.edges)
 				.linkDistance((edge) -> edge.length)
@@ -186,11 +185,11 @@ class EditorCanvasController extends Controller
 				.gravity(gravity)
 				.on('tick', -> $scope.$apply())
 				.start()
+			$scope.net.simulation = simulation
 			resize()
-		$scope.net.refresh()
 		# Refresh layout when nodes/edges are added or deleted. Deleting creates new arrays, so this also
 		# covers changes that keep the number of nodes, like moving the init state.
-		$scope.$watchGroup ['net.nodes', 'net.edges', 'net.nodes.length', 'net.edges.length'], $scope.net.refresh
+		$scope.$watchGroup ['net.nodes', 'net.edges', 'net.nodes.length', 'net.edges.length'], refresh
 
 		getDragLine = ->
 			dragLine = d3.select('.editor-canvas .dragline')
@@ -642,10 +641,14 @@ class EditorCanvasController extends Controller
 		$scope.isSnapTarget = (node) ->
 			snapTargetNode is node
 
-		$timeout(installTouchHandlers)
-		$timeout(installWheelHandler)
+		touchTimer = $timeout(installTouchHandlers)
+		wheelTimer = $timeout(installWheelHandler)
 
 		$scope.$on '$destroy', ->
+			$timeout.cancel(touchTimer)
+			$timeout.cancel(wheelTimer)
+			simulation?.stop()
+			delete $scope.net.simulation if $scope.net.simulation is simulation
 			window.removeEventListener('resize', resize)
 			cancelZoomAnimation()
 

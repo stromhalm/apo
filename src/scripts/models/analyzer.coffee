@@ -53,3 +53,21 @@ class @Analyzer
 			(response) -> if response.data.error then showError(response.data.error) else onSuccess(response.data)
 			-> showError("Couldn't connect to server!")
 		)
+
+# Both examination endpoints return a dictionary of test names and results.
+class @Examination extends @Analyzer
+	constructor: ->
+		super()
+		@icon = "playlist_add_check"
+		@ok = "Start Tests"
+
+	analyze: (inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService) ->
+		request = @examine(apt, converterService.getServerAptFromNet(currentNet))
+		@handleResponse request, outputElements, formDialogService, (data) ->
+			outputElements.length = 0
+			for own test, result of data
+				result = "Yes" if result is true
+				result = "No" if result is false
+				result = converterService.decodeName(result) if typeof result is "string"
+				outputElements.push({name: test, value: result, type: "text", flex: 20})
+		false

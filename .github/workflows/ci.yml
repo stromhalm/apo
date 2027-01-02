@@ -23,5 +23,7 @@ jobs:
         run: npx grunt test
         env:
           MOZ_HEADLESS: 1
-      - name: Production build
-        run: npx grunt prod
+      - name: Build and test the production bundle
+        run: npx grunt prod karma:prod
+        env:
+          MOZ_HEADLESS: 1

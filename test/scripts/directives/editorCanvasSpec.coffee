@@ -94,6 +94,7 @@ describe 'editorCanvas directive', ->
 		$timeout.flush()
 
 	afterEach ->
+		scope.$destroy() unless scope.$$destroyed
 		window.requestAnimationFrame = originalRequestAnimationFrame
 		window.cancelAnimationFrame = originalCancelAnimationFrame
 		element.remove() if element
@@ -204,7 +205,6 @@ describe 'editorCanvas directive', ->
 		first = ts.addState(new Point({x: 20, y: 30}))
 		second = ts.addState(new Point({x: 200, y: 30}))
 		ts.setInitState(first)
-		ts.refresh = mockNet.refresh
 		scope.net = ts
 		scope.$digest()
 
@@ -225,3 +225,10 @@ describe 'editorCanvas directive', ->
 		expect(state.labelsToSelf).toEqual []
 		expect(ts.getInitState()).toBe state
 		expect(svgElement.querySelector('.self-edge')).toBeNull()
+
+	it 'starts a single simulation and stops it when leaving the editor', ->
+		expect(d3.layout.force.calls.count()).toBe 1
+		simulation = mockNet.simulation
+		scope.$destroy()
+		expect(simulation.stop).toHaveBeenCalled()
+		expect(mockNet.simulation).toBeUndefined()

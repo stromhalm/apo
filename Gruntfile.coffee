@@ -1,33 +1,29 @@
-path = require 'path'
-
-cdnJs = [
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-animate.min.js'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-aria.min.js'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-messages.min.js'
-	'https://cdnjs.cloudflare.com/ajax/libs/angular-ui-router/1.0.28/angular-ui-router.min.js'
-	'https://ajax.googleapis.com/ajax/libs/angular_material/1.1.26/angular-material.min.js'
-	'https://cdnjs.cloudflare.com/ajax/libs/angular-material-icons/0.7.1/angular-material-icons.min.js'
-	'https://cdnjs.cloudflare.com/ajax/libs/ngStorage/0.3.11/ngStorage.min.js'
-	'https://d3js.org/d3.v3.min.js'
+# Use the same pinned libraries, in dependency order, for the app and Karma.
+vendorJs = [
+	'angular/angular.min.js'
+	'angular-animate/angular-animate.min.js'
+	'angular-aria/angular-aria.min.js'
+	'angular-messages/angular-messages.min.js'
+	'@uirouter/angularjs/release/angular-ui-router.min.js'
+	'angular-material/angular-material.min.js'
+	'angular-material-icons/angular-material-icons.min.js'
+	'ngstorage/ngStorage.min.js'
+	'd3/d3.min.js'
 ]
+vendorCss = ['angular-material/angular-material.min.css']
+vendorMaps = (file + '.map' for file in vendorJs)
+licenses = (require('path').posix.dirname(file) + '/LICENSE*' for file in vendorJs)
+licenses.push '@uirouter/angularjs/LICENSE', '@uirouter/core/LICENSE'
 
-cdnCss = [
-	'https://ajax.googleapis.com/ajax/libs/angular_material/1.1.26/angular-material.min.css'
-]
-
-mapFiles = [
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-messages.min.js.map'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-aria.min.js.map'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js.map'
-	'https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-animate.min.js.map'
-]
+testFiles = (scripts) ->
+	("dist/vendor/#{file}" for file in vendorJs).concat(
+		'node_modules/angular-mocks/angular-mocks.js', scripts, 'test/**/*.{coffee,js}'
+	)
 
 # Build configurations
 module.exports = (grunt) ->
 	require('load-grunt-tasks')(grunt)
 	require('time-grunt')(grunt)
-	pkg = require './package.json'
 
 	grunt.initConfig
 		settings:
@@ -109,9 +105,10 @@ module.exports = (grunt) ->
 					dest: '<%= settings.tempDirectory %>'
 					expand: true
 				,
-					cwd: '.components/'
-					src: '**'
-					dest: '<%= settings.tempDirectory %>'
+					cwd: 'node_modules'
+					src: vendorJs.concat(vendorCss, vendorMaps, licenses)
+					filter: 'isFile'
+					dest: '<%= settings.tempDirectory %>/vendor'
 					expand: true
 				]
 			dev:
@@ -123,7 +120,8 @@ module.exports = (grunt) ->
 				files: [
 					cwd: '<%= settings.tempDirectory %>'
 					src: [
-						'**/*.{gif,jpeg,jpg,png,webp}'
+						'vendor/**'
+						'**/*.{gif,jpeg,jpg,png,webp,svg,ico}'
 						'**/*.{css,js,html,map,config,appcache}'
 						]
 					dest: '<%= settings.distDirectory %>'
@@ -132,34 +130,19 @@ module.exports = (grunt) ->
 
 		# Runs unit tests using karma
 		karma:
+			options:
+				browsers: ['Firefox']
+				frameworks: ['jasmine']
+				preprocessors:
+					'**/*.coffee': 'coffee'
+				reporters: ['spec']
+				singleRun: true
 			unit:
 				options:
-					browsers: [
-						'Firefox'
-					]
-					captureTimeout: 60000
-					colors: true
-					files: cdnJs.concat([
-						'node_modules/angular-mocks/angular-mocks.js'
-						'dist/**/main.js'
-						'dist/**/*.js'
-						'test/**/*.{coffee,js}'
-					])
-					frameworks: [
-						'jasmine'
-					]
-					junitReporter:
-						outputFile: 'test-results.xml'
-					keepalive: false
-					logLevel: 'INFO'
-					port: 9876
-					preprocessors:
-						'**/*.coffee': 'coffee'
-					reporters: [
-						'spec'
-					]
-					runnerPort: 9100
-					singleRun: true
+					files: testFiles(['dist/scripts/main.js', 'dist/scripts/**/*.js'])
+			prod:
+				options:
+					files: testFiles(['dist/scripts/scripts.min.*.js'])
 
 		# Compile LESS (.less) files to CSS (.css)
 		less:
@@ -197,13 +180,13 @@ module.exports = (grunt) ->
 		template:
 			dev:
 				files: '.temp/index.html': '.temp/index.html'
-				cdnJs: cdnJs
-				cdnCss: cdnCss
+				vendorJs: vendorJs
+				vendorCss: vendorCss
 			prod:
 				files: '.temp/index.html': '.temp/index.html'
 				environment: 'prod'
-				cdnJs: cdnJs
-				cdnCss: cdnCss
+				vendorJs: vendorJs
+				vendorCss: vendorCss
 
 		ngtemplates:
 			app:
@@ -269,7 +252,7 @@ module.exports = (grunt) ->
 					'includeSource'
 					'template:dev'
 					'copy:dev'
-					#'karma'
+					#'karma:unit'
 				]
 				options:
 					livereload: true
@@ -289,7 +272,7 @@ module.exports = (grunt) ->
 			test:
 				files: 'test/**/*.*'
 				tasks: [
-					'karma'
+					'karma:unit'
 				]
 			# Used to keep the web server alive
 			none:
@@ -383,5 +366,5 @@ module.exports = (grunt) ->
 		'build'
 		'ngtemplates'
 		'copy:dev'
-		'karma'
+		'karma:unit'
 	]

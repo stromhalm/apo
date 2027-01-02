@@ -1,28 +1,25 @@
-###
-	The converter service is used to convert between the APT file format <-> native models.
-	Also because $localStrorage uses json Strings for browser storage, class types can't be preserved.
-	Therefore (to access class methods) this scervice can recreate classes from its data.
-###
-
+# Convert between editor models, local storage data and APT text.
 class Converter extends Service
 	constructor: ->
 
 		# Restore any net object from serialized data
 		@getNetFromData = (netData) ->
 
-			net = new TransitionSystem(netData) if netData.type == "lts"
-			net = new PetriNet(netData) if netData.type == "pn"
+			if netData.type is "lts"
+				net = new TransitionSystem(netData)
+			else
+				net = new PetriNet(netData)
+				net.nodes = (@getNodeFromData(node) for node in net.nodes)
+				net.edges = (@getEdgeFromData(edge) for edge in net.edges)
 
-			net.nodes = (@getNodeFromData(node) for node in net.nodes)
-			net.edges = (@getEdgeFromData(edge) for edge in net.edges)
-
-			# Restore edge's node pointers
+			# Stored edges contain copies of their endpoints. Reconnect them in one pass.
+			nodes = new Map()
+			nodes.set(node.id, node) for node in net.nodes
 			for edge in net.edges
-				(edge.source = node) for node in net.nodes when node.id == edge.source.id
-				(edge.target = node) for node in net.nodes when node.id == edge.target.id
-			
-			return net
-		
+				edge.source = nodes.get(edge.source.id)
+				edge.target = nodes.get(edge.target.id)
+			net
+
 		@getNodeFromData = (nodeData) ->
 			switch nodeData.type
 				when "transition" then return new Transition(nodeData)
@@ -162,154 +159,80 @@ class Converter extends Service
 
 		@getNetFromApt = (aptCode) ->
 			try
-				name = @getAptBlock("name", aptCode).split("\"")[1]
-				if @isPartOfString("LTS", @getAptBlock("type", aptCode))
-					net = new TransitionSystem({name: name})
-
-					# add states
-					states = @getAptBlockRows("states", aptCode)
-					for stateLabel in states
-						stateLabel = stateLabel.split(" ")[0]
-						if @isPartOfString("[initial]", stateLabel) or @isPartOfString("[initial=\"true\"]", stateLabel)
-							initial = true
-							stateLabel = stateLabel.replace("[initial]", "").replace("[initial=\"true\"]", "")
-						else
-							initial = false
-						state = new State({label: stateLabel})
-						net.addState(state)
-						net.setInitState(net.getNodeByText(stateLabel)) if initial
-
-					# add edges
-					edges = @getAptBlockRows("arcs", aptCode)
-					for edgeCode in edges
-						[from, label, to] = edgeCode.split(/\s+/)
-						source = net.getNodeByText(from)
-						target = net.getNodeByText(to)
-						return false unless source and target
-						existingEdge = false
-
-						if source is target
-							source.labelsToSelf.push label
-						else
-							for edge in net.edges when edge.source is source and edge.target is target
-								existingEdge = edge
-							if existingEdge
-								existingEdge.right = 1
-								existingEdge.labelsRight.push label
-							else
-								for edge in net.edges when edge.source is target and edge.target is source
-									existingEdge = edge
-								if existingEdge
-									existingEdge.left = 1
-									existingEdge.labelsLeft.push label
-								else
-									edge = new TsEdge
-										source: source
-										right: 1
-										labelsRight: [label]
-										target: target
-									net.addEdge(edge)
-
-				else if @isPartOfString("PN", @getAptBlock("type", aptCode))
-					net = new PetriNet({name: name})
-
-					# add places
-					places = @getAptBlockRows("places", aptCode)
-					for placeLabel in places
-						place = new Place({label: placeLabel})
-						net.addNode(place)
-
-					# add transitions
-					transitionLabels = new Map()
-					transitions = @getAptBlockRows("transitions", aptCode)
-					for transitionRow in transitions
-						transitionId = transitionRow.split(" ")[0].split("[")[0]
-
-						# labels are saved and applied later
-						if @isPartOfString("label=", transitionRow)
-							transitionLabels.set(transitionId, transitionRow.split("label=\"")[1].split("\"")[0])
-						transition = new Transition({label: transitionId})
-						net.addNode(transition)
-
-					# add edges
-					flows = @getAptBlockRows("flows", aptCode)
-					for flow in flows
-						transition = net.getNodeByText(flow.split(": {")[0])
-						return false unless transition.type is "transition"
-						preset = @getAptList(flow.split(": {")[1].split("}")[0])
-						postset = @getAptList(flow.split("-> {")[1].split("}")[0])
-
-						# only create edges if they not already exist
-						for edge in preset
-							if edge isnt ""
-								existingEdge = false
-								if @isPartOfString("*", edge)
-									weight = edge.split("*")[0]
-									place = net.getNodeByText(edge.split("*")[1])
-								else
-									weight = 1
-									place = net.getNodeByText(edge)
-								return false unless place.type is "place"
-								for edge in net.edges when edge.source is place and edge.target is transition
-									existingEdge = edge
-								if existingEdge
-									existingEdge.right = weight
-								else
-									for edge in net.edges when edge.source is transition and edge.target is place
-										existingEdge = edge
-								if existingEdge
-									existingEdge.left = weight
-								else
-									edge = new PnEdge({source: place, target: transition, right: weight})
-									net.addEdge(edge)
-
-						for edge in postset
-							if edge isnt ""
-								existingEdge = false
-								if @isPartOfString("*", edge)
-									weight = edge.split("*")[0]
-									place = net.getNodeByText(edge.split("*")[1])
-								else
-									weight = 1
-									place = net.getNodeByText(edge)
-								return false unless place.type is "place"
-								for edge in net.edges when edge.source is transition and edge.target is place
-									existingEdge = edge
-								if existingEdge
-									existingEdge.right = weight
-								else
-									for edge in net.edges when edge.source is place and edge.target is transition
-										existingEdge = edge
-								if existingEdge
-									existingEdge.left = weight
-								else
-									edge = new PnEdge({source: transition, target: place, right: weight})
-									net.addEdge(edge)
-
-					# add initial tokens
-					markings = @getAptList(@getAptBlock("initial_marking", aptCode).split("{")[1].split("}")[0])
-					for marking in markings when marking isnt ""
-						if @isPartOfString("*", marking)
-							number = marking.split("*")[0]
-							place = net.getNodeByText(marking.split("*")[1])
-						else
-							number = 1
-							place = net.getNodeByText(marking)
-						return false unless place.type is "place"
-						place.tokens = number
-
-					# rename transitions from id's to labels
-					transitionLabels.forEach (label, transitionId) ->
-						net.getNodeByText(transitionId).label = label
-
+				name = @getAptBlock("name", aptCode).split('"')[1]
+				switch @getAptBlock("type", aptCode).trim().split(/\s+/)[0]
+					when "LTS" then readTransitionSystem(name, aptCode)
+					when "PN" then readPetriNet(name, aptCode)
+					else false
 			catch error
-				console.error error
-				return false
-			return net
+				false
 
-		# checks if the searchFor string is part of the searchIn string
-		@isPartOfString = (searchFor, searchIn) ->
-			searchIn.replace(searchFor, "") isnt searchIn
+		# Opposite directions share a single editor edge.
+		findEdge = (net, source, target) ->
+			for edge in net.edges
+				return edge if edge.source is source and edge.target is target
+				return edge if edge.source is target and edge.target is source
+
+		addArc = (net, source, label, target) ->
+			return source.labelsToSelf.push(label) if source is target
+			edge = findEdge(net, source, target) or net.addEdge(new TsEdge({source, target}))
+			if edge.source is source
+				edge.right = 1
+				edge.labelsRight.push(label)
+			else
+				edge.left = 1
+				edge.labelsLeft.push(label)
+
+		readTransitionSystem = (name, code) =>
+			net = new TransitionSystem({name})
+			states = new Map()
+			for row in @getAptBlockRows("states", code)
+				label = row.split(/\s+/)[0].replace(/\[initial(?:="true")?\]/, "")
+				state = net.addState({label})
+				states.set(label, state)
+				net.setInitState(state) if /\[initial(?:="true")?\]/.test(row)
+
+			for row in @getAptBlockRows("arcs", code)
+				[from, label, to] = row.split(/\s+/)
+				return false unless states.has(from) and states.has(to)
+				addArc(net, states.get(from), label, states.get(to))
+			net
+
+		# Flow lists and markings both contain entries of the form "p" or "2*p".
+		readPlaces = (list, places, visit) ->
+			return if not list.trim()
+			for entry in list.split(",")
+				[match, count, id] = entry.trim().match(/^(?:(\d+)\s*\*\s*)?([^*]+)$/)
+				throw new Error("Unknown place #{id}") unless places.has(id)
+				visit(places.get(id), Number(count ? 1))
+
+		addFlow = (net, source, target, weight) ->
+			edge = findEdge(net, source, target) or net.addEdge(new PnEdge({source, target}))
+			if edge.source is source then edge.right = weight else edge.left = weight
+
+		readPetriNet = (name, code) =>
+			net = new PetriNet({name})
+			places = new Map()
+			transitions = new Map()
+			for label in @getAptBlockRows("places", code)
+				places.set(label, net.addNode(new Place({label})))
+
+			# Flows refer to transition IDs regardless of the displayed label.
+			for row in @getAptBlockRows("transitions", code)
+				id = row.split(/[\s\[]/)[0]
+				label = row.match(/label="([^"]*)"/)?[1] ? id
+				transitions.set(id, net.addNode(new Transition({label})))
+
+			for row in @getAptBlockRows("flows", code)
+				[match, id, preset, postset] = row.match(/^(.+?):\s*\{([^}]*)\}\s*->\s*\{([^}]*)\}/)
+				transition = transitions.get(id.trim())
+				return false unless transition
+				readPlaces preset, places, (place, weight) -> addFlow(net, place, transition, weight)
+				readPlaces postset, places, (place, weight) -> addFlow(net, transition, place, weight)
+
+			marking = @getAptBlock("initial_marking", code).match(/\{([^}]*)\}/)[1]
+			readPlaces marking, places, (place, count) -> place.tokens = count
+			net
 
 		# Keywords that start a new block. Other dots can be part of names and labels.
 		aptKeywords = "name|description|type|places|transitions|flows|initial_marking|final_markings|states|labels|arcs"
@@ -319,14 +242,6 @@ class Converter extends Service
 		@getAptBlock = (blockName, aptCode) ->
 			aptCode.split(new RegExp("(?:^|\\s)\\.#{blockName}\\b"))[1].split(nextAptBlock)[0]
 
-		# get the entries of a comma separated list
-		@getAptList = (list) -> (entry.trim() for entry in list.split(","))
-
 		@getAptBlockRows = (blockName, aptCode) ->
-			if @isPartOfString("\r\n", aptCode)
-				block = @getAptBlock(blockName, aptCode).split("\r\n") # use Windows linebreaks
-			else
-				block = @getAptBlock(blockName, aptCode).split("\n") # use Unix linebreaks
-			rows = []
-			rows.push row.trim() for row in block when row.trim() isnt ""
-			return rows
+			rows = @getAptBlock(blockName, aptCode).split(/\r?\n/)
+			(row.trim() for row in rows when row.trim())

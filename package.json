@@ -46,5 +46,16 @@
 		"karma-spec-reporter": "0.0.13",
 		"load-grunt-tasks": "5.1.x",
 		"time-grunt": "2.0.x"
+	},
+	"dependencies": {
+		"@uirouter/angularjs": "1.0.28",
+		"angular": "1.8.2",
+		"angular-animate": "1.8.2",
+		"angular-aria": "1.8.2",
+		"angular-material": "1.1.26",
+		"angular-material-icons": "0.7.1",
+		"angular-messages": "1.8.2",
+		"d3": "3.5.17",
+		"ngstorage": "0.3.11"
 	}
 }

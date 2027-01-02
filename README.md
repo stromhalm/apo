@@ -24,40 +24,29 @@ Image 4 shows the result which has been created as a new Petri net in the sideba
 
 ## Development
 
-APO is written in the [CoffeeScipt](http://coffeescript.org/) programming language. It is maintained by [Adrian Jagusch](https://adrian-jagusch.de) and was part of his bachelor thesis. 
+APO is written in the [CoffeeScript](http://coffeescript.org/) programming language. It is maintained by [Adrian Jagusch](https://adrian-jagusch.de) and was part of his bachelor thesis.
 
-### Installing
-Before running, you must install and configure the following one-time dependencies:
+### Getting started
 
-* [Git](http://git-scm.com/)
-* [Node.js](http://nodejs.org/)
-* [Grunt](http://gruntjs.com/) - use the terminal command below
+Install Git, Node.js (18 or newer, CI uses 24), npm and Firefox. Grunt and Karma are project dependencies.
+
 ```bash
-$ npm install -g grunt-cli
-```
-* [karma](https://github.com/karma-runner/karma) - For Windows machines, you may need to install [karma](https://github.com/karma-runner/karma) globally.  Use the terminal command below
-```bash
-$ npm install -g karma
+git clone https://github.com/stromhalm/apo.git
+cd apo
+npm ci
 ```
 
-Once the dependencies have been installed, enter the following commands in the terminal:
-```bash
-$ git clone https://github.com/stromhalm/apo.git
-$ cd apo
-$ npm install
-```
+| Command | Purpose |
+| --- | --- |
+| `npx grunt` | Start the development server on port 8000, open the browser and watch for changes. Stop with Ctrl+C. |
+| `npx grunt build` | Compile the development build without starting a server. |
+| `npm test` | Lint the code and run the test suite in Firefox. On macOS or Linux, use `MOZ_HEADLESS=1 npm test` to hide the window. |
+| `npx grunt prod` | Build the optimized site in `dist/`. |
 
-### Development
-Development with APO is simple. Just type
-```bash
-$ grunt
-```
-to compile all the CoffeeScipt files and start a local server running APO on your machine. Your default browser is opened automatically and Grunt will watch for file changes and refresh your browser.
-
-For production environments there is a second compiling option. Grunt will compress HTML, JavaScript, CSS and concatenate them. Just run `grunt prod` and you can find the compiled output in the `dist` folder. All your other files will remain unchanged.
+The app and tests load JavaScript and CSS from the versions pinned in `package-lock.json`. After installation, builds and tests can run offline. Analysis, synthesis and APT normalization still use the remote Angular APT service.
 
 APO uses several frameworks and libraries:
-* [CoffeeScipt](http://coffeescript.org) – A beautiful programming language for the web
+* [CoffeeScript](http://coffeescript.org) – A beautiful programming language for the web
 * [AngularJS](http://angularjs.org) – For a modern and dynamic MVC web application
 * [D3.js](http://d3js.org) – For the physics simulation in your browser
 * [Angular Material](http://material.angularjs.org) – For beautiful design components based on Google's [Material Design](https://material.google.com)
@@ -65,17 +54,11 @@ APO uses several frameworks and libraries:
 * [Less](http://lesscss.org) – For nice CSS code with variables and inheritance.
 * [GitHub](http://github.com) – Here you are ;-)
 * [Angular APT](https://github.com/stromhalm/angular-apt) – The APT interface for web applications
-* [CoffeeLint](http://coffeelint.org) – For linting CoffeeScipt
+* [CoffeeLint](http://coffeelint.org) – For linting CoffeeScript
 * [Jasmine](http://jasmine.github.io) – A JavaScript testing framework
 * [Karma](http://karma-runner.github.io) – A JavaScript test runner with AngularJS in mind
 * [AngularFun](https://github.com/CaryLandholt/AngularFun) – A good starting point for modern web development
 * [Netlify](http://netlify.com) – Hosting and Continuous Deployment
-
-### Running the tests
-```bash
-$ grunt test
-```
-builds APO and runs the unit tests in Firefox, which must be installed.
 
 ### Contribute
 If you find a bug in the source code or a mistake in the documentation, you can help by submitting an [issue](https://github.com/stromhalm/apo/issues) to the repository.  Even better, you can submit a [Pull Request](https://github.com/stromhalm/apo/pulls) with a fix.

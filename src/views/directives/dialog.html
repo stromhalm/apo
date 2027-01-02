@@ -41,7 +41,8 @@
 						<md-checkbox
 							ng-if="input.type == 'checkbox'"
 							class="md-primary"
-							ng-model="input.value">
+							ng-model="input.value"
+							ng-change="input.onchange()">
 							{{ input.name }}
  						</md-checkbox>
 						<input

@@ -55,21 +55,25 @@ class MenubarController extends Controller
 					title: "APT Export"
 					event: event
 					staticError: -> error
+			output =
+				type: "code"
+				name: "Generated Code"
+				value: converterService.getAptFromNet(net)
+			positions =
+				type: "checkbox"
+				name: "Include node positions"
+				value: false
+				onchange: -> output.value = converterService.getAptFromNet(net, {withPositions: positions.value})
 			formDialogService.runDialog({
 				title: "APT Export"
 				ok: "download"
 				cancel: false
 				event: event
-				outputElements: [
-					{
-						type: "code"
-						name: "Generated Code"
-						value: converterService.getAptFromNet(net)
-					}
-				]
+				formElements: [positions]
+				outputElements: [output]
 				onComplete: () ->
 					element = document.createElement('a')
-					element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(converterService.getAptFromNet(net)))
+					element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(output.value))
 					element.setAttribute('target', '_blank')
 					element.setAttribute('download', net.name + ".apt")
 					element.style.display = 'none'
@@ -121,15 +125,15 @@ class MenubarController extends Controller
 							textContent: message
 							ok: "OK"
 
-					importCode = (code) ->
-						net = converterService.getNetFromApt(code)
+					importCode = (code, originalCode) ->
+						net = converterService.getNetFromApt(code, originalCode)
 						return showError("Check the APT syntax and node references.") unless net
 						return showError("Check the net name.") unless netStorageService.addNet(net)
 						$state.go "editor", name: net.name
 
 					if formElements[2].value and $rootScope.online
 						aptService.normalizeApt(formElements[1].value).then(
-							(response) -> if response.data.error then showError(response.data.error) else importCode(response.data.apt)
+							(response) -> if response.data.error then showError(response.data.error) else importCode(response.data.apt, formElements[1].value)
 							-> showError("Couldn't connect to the APT server.")
 						)
 					else

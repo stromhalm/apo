@@ -66,3 +66,36 @@ describe 'menubar controller', ->
 		expect($state.go).toHaveBeenCalledWith('editor', {name: 'Copy of Active TS'})
 		scope.$destroy()
 		menu.remove()
+
+	it 'adds node positions to the exported code when the option is ticked', inject ($controller, $rootScope, formDialogService) ->
+		pn = new PetriNet({name: 'PN'})
+		pn.addNode(new Place({label: 'p', x: 300, y: 250, fixed: true}))
+		dialog = null
+		formDialogService.runDialog = (options) -> dialog = options
+		$controller('menubarControllerController').showAPT(pn)
+		[checkbox] = dialog.formElements
+		[output] = dialog.outputElements
+		expect(checkbox.value).toBe false
+		plainCode = output.value
+		expect(plainCode).not.toContain 'x='
+
+		link = null
+		spyOn(HTMLAnchorElement.prototype, 'click').and.callFake -> link = this
+		checkbox.value = true
+		checkbox.onchange()
+		expect(output.value).toContain 'p[x="300", y="250"]'
+		expect(dialog.onComplete()).toBe false
+		expect(decodeURIComponent(link.href)).toContain output.value
+
+		checkbox.value = false
+		checkbox.onchange()
+		expect(output.value).toBe plainCode
+
+	it 'restores the layout that Normalize drops from transition systems', inject ($controller, $rootScope, netStorageService) ->
+		normalizedCode = '.name "layout"\n.type LTS\n.states\na[initial]\n.labels\n.arcs\n'
+		aptService.normalizeApt.and.returnValue({then: (callback) -> callback({data: {apt: normalizedCode}})})
+		formElements = [{}, {value: normalizedCode.replace('[initial]', '[initial, x="100", y="20"]')}, {value: true}]
+		$rootScope.online = true
+		$controller('menubarControllerController').importAPT()
+		state = netStorageService.getNetByName('layout').getInitState()
+		expect([state.x, state.y, state.fixed]).toEqual [100, 20, true]

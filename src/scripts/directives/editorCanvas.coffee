@@ -587,6 +587,11 @@ class EditorCanvasController extends Controller
 				clearDragLine()
 			resetMouseVars()
 
+		$scope.clickOnSelfEdge = (node, event) ->
+			return unless $scope.net.getActiveTool().name is "Delete"
+			stopEvent(event)
+			node.labelsToSelf = []
+
 		$scope.clickOnNode = (node, event) ->
 			stopEvent(event)
 			$scope.net.getActiveTool().clickOnNode($scope.net, node, getDragLine(), formDialogService, restart, converterService)

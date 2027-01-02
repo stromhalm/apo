@@ -43,7 +43,8 @@ class Converter extends Service
 		encodeName = (name) ->
 			name = String(name)
 			return name if /^\d+$/.test(name)
-			name.replace(/^\d|[^A-Za-z0-9_]/g, (char) -> "_x#{char.charCodeAt(0).toString(16)}_")
+			# Escape the prefix itself, including partial sequences next to an encoded character.
+			name.replace(/^\d|_(?=x)|[^A-Za-z0-9_]/g, (char) -> "_x#{char.charCodeAt(0).toString(16)}_")
 
 		@decodeName = (name) ->
 			String(name).replace(/_x([0-9a-f]+)_/g, (match, code) -> String.fromCharCode(parseInt(code, 16)))
@@ -181,9 +182,10 @@ class Converter extends Service
 					# add edges
 					edges = @getAptBlockRows("arcs", aptCode)
 					for edgeCode in edges
-						source = net.getNodeByText(edgeCode.split(" ")[0])
-						label = edgeCode.split(" ")[1]
-						target = net.getNodeByText(edgeCode.split(" ")[2])
+						[from, label, to] = edgeCode.split(/\s+/)
+						source = net.getNodeByText(from)
+						target = net.getNodeByText(to)
+						return false unless source and target
 						existingEdge = false
 
 						if source is target
@@ -233,6 +235,7 @@ class Converter extends Service
 					flows = @getAptBlockRows("flows", aptCode)
 					for flow in flows
 						transition = net.getNodeByText(flow.split(": {")[0])
+						return false unless transition.type is "transition"
 						preset = @getAptList(flow.split(": {")[1].split("}")[0])
 						postset = @getAptList(flow.split("-> {")[1].split("}")[0])
 
@@ -246,6 +249,7 @@ class Converter extends Service
 								else
 									weight = 1
 									place = net.getNodeByText(edge)
+								return false unless place.type is "place"
 								for edge in net.edges when edge.source is place and edge.target is transition
 									existingEdge = edge
 								if existingEdge
@@ -268,6 +272,7 @@ class Converter extends Service
 								else
 									weight = 1
 									place = net.getNodeByText(edge)
+								return false unless place.type is "place"
 								for edge in net.edges when edge.source is transition and edge.target is place
 									existingEdge = edge
 								if existingEdge
@@ -283,13 +288,14 @@ class Converter extends Service
 
 					# add initial tokens
 					markings = @getAptList(@getAptBlock("initial_marking", aptCode).split("{")[1].split("}")[0])
-					for marking in markings
+					for marking in markings when marking isnt ""
 						if @isPartOfString("*", marking)
 							number = marking.split("*")[0]
 							place = net.getNodeByText(marking.split("*")[1])
 						else
 							number = 1
 							place = net.getNodeByText(marking)
+						return false unless place.type is "place"
 						place.tokens = number
 
 					# rename transitions from id's to labels
@@ -322,5 +328,5 @@ class Converter extends Service
 			else
 				block = @getAptBlock(blockName, aptCode).split("\n") # use Unix linebreaks
 			rows = []
-			rows.push row for row in block when row isnt ""
+			rows.push row.trim() for row in block when row.trim() isnt ""
 			return rows

@@ -89,3 +89,27 @@ describe 'converterService', ->
 		labels = labels.concat(edge.labelsLeft, edge.labelsRight) for edge in net.edges when edge.type is "tsEdge"
 		expect(labels.sort()).toEqual ["x.1", "y_1"]
 	]
+
+	it 'distinguishes literal escape sequences from encoded names', inject (converterService) ->
+		net = new PetriNet({name: 'PN'})
+		names = ['p.1', 'p_x2e_1', '_x41_', 'x_x2e.', 'a_b']
+		net.addNode(new Place({label: name})) for name in names
+		apt = converterService.getServerAptFromNet(net)
+		expect(new Set(converterService.getAptBlockRows('places', apt)).size).toBe names.length
+		expect(node.label for node in converterService.getNetFromServerApt(apt).nodes).toEqual names
+
+	it 'accepts tabs, multiple spaces and indented LTS rows', inject (converterService) ->
+		ts = converterService.getNetFromApt('.name "X"\n.type LTS\n.states\na[initial]\n  b\n.labels\nx\n.arcs\n  a  x\tb  \n')
+		edge = ts.edges[1]
+		expect(edge.source).toBe ts.getInitState()
+		expect(edge.target).toBe ts.getNodeByText('b')
+		expect(edge.labelsRight).toEqual ['x']
+
+	it 'rejects unknown references instead of creating broken edges', inject (converterService) ->
+		pn = '.name "X"\n.type PN\n.places\np\n.transitions\nt\n.flows\nt: {p} -> {p}\n.initial_marking {p}\n'
+		for invalid in ['t: {q}', 'u: {p}', 't: {t}']
+			expect(converterService.getNetFromApt(pn.replace('t: {p}', invalid))).toBe false
+		expect(converterService.getNetFromApt(pn.replace('-> {p}', '-> {2*q}'))).toBe false
+		expect(converterService.getNetFromApt(pn.replace('marking {p}', 'marking {q}'))).toBe false
+		expect(converterService.getNetFromApt(pn.replace('marking {p}', 'marking {}')).type).toBe 'pn'
+		expect(converterService.getNetFromApt('.name "X"\n.type LTS\n.states\na\n.labels\nx\n.arcs\na x b\n')).toBe false

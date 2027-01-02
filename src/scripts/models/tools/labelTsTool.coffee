@@ -20,13 +20,13 @@ class @LabelTsTool extends @Tool
 			formElements.push({
 				name: "#{targetObj.getText()} → #{sourceObj.getText()}"
 				type: "textArray"
-				value: mouseDownEdge.labelsLeft
+				value: mouseDownEdge.labelsLeft.slice()
 		})
 		if mouseDownEdge.right >= 1
 			formElements.push({
 				name: "#{sourceObj.getText()} → #{targetObj.getText()}"
 				type: "textArray"
-				value: mouseDownEdge.labelsRight
+				value: mouseDownEdge.labelsRight.slice()
 			})
 
 		formDialogService.runDialog({
@@ -61,7 +61,7 @@ class @LabelTsTool extends @Tool
 				{
 					name: "Labels for arc to the same state"
 					type: "textArray"
-					value: mouseDownNode.labelsToSelf
+					value: mouseDownNode.labelsToSelf.slice()
 				}
 			]
 		})

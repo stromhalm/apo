@@ -14,7 +14,7 @@ class @Analyzer
 	run: (apt, netStorageService, converterService, currentNet, formDialogService, event, internetConnection) ->
 		formElements = @inputOptions(currentNet, netStorageService)
 		outputElements = []
-		@staticError = @initialError
+		@staticError = (net) => net.aptError?() or @initialError(net)
 		if not @offlineCapable and not internetConnection
 			@staticError = -> "Couldn't connect to server!"
 

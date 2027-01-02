@@ -98,6 +98,75 @@ describe 'editorCanvas directive', ->
 		window.cancelAnimationFrame = originalCancelAnimationFrame
 		element.remove() if element
 
+	it 'centers the full drawing including labels without moving nodes', ->
+		mockNet.nodes.push(new Place({x: -200, y: 100, label: 'a long place name'}))
+		mockNet.nodes.push(new Place({x: 1200, y: 400}))
+		scope.viewport.panBy(500, 300)
+		scope.$digest()
+		box = svgElement.querySelector('.viewport').getBBox()
+		element[0].querySelector('[aria-label="Zoom to fit"]').click()
+		expect(scope.viewport.translateX + (box.x + box.width / 2) * scope.viewport.scale).toBeCloseTo 400
+		expect(scope.viewport.translateY + (box.y + box.height / 2) * scope.viewport.scale).toBeCloseTo 300
+		expect(box.width * scope.viewport.scale).toBeLessThan 800
+		expect(mockNet.nodes[0].x).toBe -200
+
+	it 'exports a standalone Petri net with labels, tokens and both arrow heads', inject (svgExportService) ->
+		pn = new PetriNet({name: 'A & B'})
+		p = pn.addNode(new Place({label: 'P<&>', tokens: 4, x: -250, y: 40}))
+		t = pn.addNode(new Transition({label: 'T', x: 350, y: 40}))
+		pn.addEdge(new PnEdge({source: p, target: t, left: 2, right: 3}))
+		scope.net = pn
+		scope.viewport.panBy(1500, 900)
+		scope.viewport.scale = 3
+		scope.$digest()
+
+		xml = svgExportService.serialize(pn.name, svgElement)
+		doc = new DOMParser().parseFromString(xml, 'image/svg+xml')
+		expect(doc.documentElement.localName).toBe 'svg'
+		expect(doc.querySelector('title').textContent).toBe pn.name
+		expect(doc.querySelector('rect').getAttribute('x')).toBe '-18'
+		expect(doc.documentElement.textContent).toContain 'P<&>'
+		expect(doc.documentElement.textContent).toContain '4'
+		expect(doc.querySelector('textPath').textContent).toContain '2 | 3'
+		expect(doc.querySelector('marker#endArrow').getAttribute('viewBox')).toBe '0 -5 10 10'
+		expect(doc.querySelector('path[marker-start]').getAttribute('marker-end')).toBe 'url(#endArrow)'
+		expect(doc.documentElement.viewBox.baseVal.width).toBeGreaterThan 630
+		expect(xml).not.toContain 'translate(1500'
+		expect(xml).not.toContain 'ng-click'
+		expect(xml).not.toContain 'dragline'
+		expect(svgElement.querySelector('.viewport').getAttribute('transform')).toContain 'translate(1500'
+
+	it 'preserves self-loop labels, their local references and the initial arrow', inject (svgExportService) ->
+		ts = new TransitionSystem({name: 'LTS'})
+		a = ts.addState({x: 100, y: 80, label: 'start', labelsToSelf: ['go']})
+		ts.setInitState(a)
+		scope.net = ts
+		scope.$digest()
+		xml = svgExportService.serialize(ts.name, svgElement)
+		doc = new DOMParser().parseFromString(xml, 'image/svg+xml')
+		expect(doc.querySelectorAll('circle').length).toBe 1
+		expect(doc.querySelectorAll('path[marker-end]').length).toBe 2
+		for label in doc.querySelectorAll('textPath')
+			ref = label.getAttributeNS('http://www.w3.org/1999/xlink', 'href')
+			expect(ref.charAt(0)).toBe '#'
+			expect(doc.getElementById(ref.slice(1))).not.toBeNull()
+		expect(doc.documentElement.textContent).toContain 'go'
+
+	it 'downloads a named SVG and releases the temporary URL', inject ($controller, $timeout) ->
+		mockNet.nodes.push(new Place({x: 40, y: 80, label: 'a'}))
+		scope.$digest()
+		spyOn(URL, 'createObjectURL').and.returnValue('blob:mock')
+		spyOn(URL, 'revokeObjectURL')
+		spyOn(HTMLAnchorElement.prototype, 'click').and.callFake ->
+			expect(@download).toBe 'Spec Net.svg'
+			expect(@href).toBe 'blob:mock'
+		$controller('menubarControllerController').exportSVG(mockNet)
+		expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled()
+		expect(URL.createObjectURL.calls.mostRecent().args[0].type).toContain 'image/svg+xml'
+		expect(document.querySelector('a[download="Spec Net.svg"]')).toBeNull()
+		$timeout.flush()
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock')
+
 	it 'changes the scale when using the zoom controls', ->
 		event =
 			preventDefault: ->

@@ -32,6 +32,12 @@
                      Export APT
                   </md-button>
                </md-menu-item>
+               <md-menu-item class="md-indent">
+                  <ng-md-icon icon="image" style="fill: rgba(0, 0, 0, .87)" size="20" aria-label="Export SVG"></ng-md-icon>
+                  <md-button ng-disabled="!net.nodes.length" ng-click="mb.releaseMenuFocus($event); mb.exportSVG(net)">
+                     Export SVG
+                  </md-button>
+               </md-menu-item>
                <md-menu-divider></md-menu-divider>
                <md-menu-item class="md-indent">
                   <ng-md-icon icon="text_fields" style="fill: rgba(0, 0, 0, .87)" size="20" aria-label="Rename"></ng-md-icon>

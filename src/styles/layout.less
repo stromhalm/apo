@@ -46,8 +46,12 @@ md-toolbar {
 
 	.md-list-item-text {
 		font-size: 0.8em;
+		min-width: 0;
 		h3 {
-			margin: 0
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			margin: 0;
 		}
 		p {
 			margin: -18px 0 0 0;

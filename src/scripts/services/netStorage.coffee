@@ -51,6 +51,19 @@ class NetStorage extends Service
 				return false
 			@nets.push(net)
 
+		# Copy model data only. The new editor creates its own tools and layout.
+		@duplicateNet = (net) ->
+			base = "Copy of #{net.name}"
+			name = base
+			number = 2
+			while @getNetByName(name)
+				name = "#{base} (#{number++})"
+			copy = converterService.getNetFromData(angular.copy({
+				name, type: net.type, nodes: net.nodes, edges: net.edges
+			}))
+			@addNet(copy)
+			copy
+
 		# Rename a net in the storage
 		@renameNet = (oldName, newName) ->
 			if (newName is "" or newName is undefined or @getNetByName(newName))

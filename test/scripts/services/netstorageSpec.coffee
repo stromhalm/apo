@@ -112,3 +112,38 @@ describe 'netStorageService', ->
 				expect([edge.source.label, edge.target.label, edge.getText()]).toEqual ["a", "b", "x"]
 				expect(initEdge instanceof TsInitEdge).toBe true
 				expect(restored.getInitState().label).toBe "a"
+
+	it 'duplicates a net with unique names, independent tokens, weights and positions', inject (netStorageService) ->
+		original = netStorageService.getNetByName('Sample Net')
+		original.nodes[0].x = 125
+		original.nodes[0].fixed = true
+		original.simulation = {stop: angular.noop}
+		copy = netStorageService.duplicateNet(original)
+		another = netStorageService.duplicateNet(original)
+		expect(copy.name).toBe 'Copy of Sample Net'
+		expect(another.name).toBe 'Copy of Sample Net (2)'
+		expect(netStorageService.getNetByName(copy.name)).toBe copy
+		expect(copy.simulation).toBeUndefined()
+		expect(copy.nodes[0].x).toBe 125
+		expect(copy.nodes[0].fixed).toBe true
+		expect(copy.edges[0].target).toBe copy.nodes[0]
+		expect(copy.fireTransition(copy.nodes[2])).toBe true
+		expect(copy.nodes[0].tokens).toBe 7
+		copy.edges[0].right = 10
+		copy.nodes[0].x = 50
+		expect(original.nodes[0].tokens).toBe 5
+		expect(original.nodes[0].x).toBe 125
+		expect(original.edges[0].right).toBe 2
+
+	it 'duplicates a transition system with its initial state and independent label lists', inject (netStorageService) ->
+		ts = new TransitionSystem({name: '50% & α'})
+		a = ts.addState({label: 'a', labelsToSelf: ['loop']})
+		b = ts.addState({label: 'b'})
+		ts.addEdge(new TsEdge({source: a, target: b, right: 1, labelsRight: ['x']}))
+		ts.setInitState(a)
+		copy = netStorageService.duplicateNet(ts)
+		expect(copy.getInitState()).toBe copy.nodes[0]
+		copy.getInitState().labelsToSelf.pop()
+		copy.edges[0].labelsRight.push('y')
+		expect(a.labelsToSelf).toEqual ['loop']
+		expect(ts.edges[0].labelsRight).toEqual ['x']

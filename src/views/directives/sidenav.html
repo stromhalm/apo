@@ -3,10 +3,11 @@
    <md-subheader class="md-no-sticky">Your Nets</md-subheader>
    <md-list-item ng-click="sn.goToNet(net)" ng-class="sn.isNet(net) ? 'active' : ''" ng-repeat="(id, net) in sn.nets">
 		<div class="md-list-item-text" layout="column">
-      		<h3>{{ net.name }}</h3>
+            <h3 title="{{ net.name }}">{{ net.name }}</h3>
 			<p ng-if="net.type == 'pn'">Petri Net</p>
 			<p ng-if="net.type == 'lts'">Transition System</p>
 		</div>
+      <ng-md-icon class="md-secondary" ng-click="sn.duplicateNet(net, $event)" icon="content_copy" size="20" title="Duplicate net" aria-label="Duplicate net"></ng-md-icon>
       <ng-md-icon class="md-secondary" ng-click="sn.deleteNet(net, $event)" icon="delete" size="22" aria-label="Delete net"></ng-md-icon>
    </md-list-item>
    <md-list-item class="list-form-item">

@@ -6,6 +6,14 @@
       ng-mousemove="mouseMoveOnCanvas($event)"
       ng-mouseup="mouseUpOnCanvas($event)"
       ng-mouseleave="mouseUpOnCanvas($event)">
+      <defs>
+         <marker id="endArrow" viewBox="0 -5 10 10" refX="6" markerWidth="3" markerHeight="3" orient="auto">
+            <path d="M0,-5L10,0L0,5" fill="#000"></path>
+         </marker>
+         <marker id="startArrow" viewBox="0 -5 10 10" refX="4" markerWidth="3" markerHeight="3" orient="auto">
+            <path d="M10,-5L0,0L10,5" fill="#000"></path>
+         </marker>
+      </defs>
       <g class="viewport" ng-attr-transform="{{ viewport.getTransform() }}">
          <path class="edge dragline hidden"></path>
          <g ng-if="net.edges">
@@ -37,7 +45,7 @@
                ng-mousedown="mouseDownOnNode(node, $event)"
                ng-mouseup="mouseUpOnNode(node, $event)">
                <circle ng-if="node.shape == 'circle'" class="{{ node.type }} node" ng-attr-r="{{ node.radius }}"></circle>
-               <rect ng-if="node.shape == 'rect'" class="{{ node.type }} node" ng-class="{firable: net.isFirable(node)}" ng-attr-width="{{ node.width }}" ng-attr-height="{{ node.height }}"></rect>
+               <rect ng-if="node.shape == 'rect'" class="{{ node.type }} node" ng-class="{firable: net.isFirable(node)}" ng-attr-x="{{ -node.width / 2 }}" ng-attr-y="{{ -node.height / 2 }}" ng-attr-width="{{ node.width }}" ng-attr-height="{{ node.height }}"></rect>
                <text ng-attr-x="{{ node.labelXoffset }}" ng-attr-y="{{ node.labelYoffset }}" class="label nodeLabel">{{ node.getText() }}</text>
                <text x="0" y="4" class="label token">{{ node.getTokenLabel() }}</text>
                <path ng-if="node.getSelfEdgeText()" class="edge self-edge" id="self-edge-{{ node.id }}" ng-attr-d="{{ node.getSelfEdgePath() }}" style="marker-end: url('#endArrow');"></path>
@@ -49,6 +57,9 @@
       </g>
    </svg>
    <div class="canvas-zoom-controls" ng-if="net">
+      <md-button class="md-icon-button zoom-button" aria-label="Zoom to fit" title="Zoom to fit" ng-click="zoomToFit($event)">
+         <ng-md-icon icon="zoom_out_map" size="18" aria-label="Zoom to fit"></ng-md-icon>
+      </md-button>
       <md-button class="md-icon-button zoom-button" aria-label="Zoom out" ng-click="zoomOut($event)">
          <ng-md-icon icon="remove" size="18" aria-label="Zoom out"></ng-md-icon>
       </md-button>

@@ -48,7 +48,11 @@ class SidenavController extends Controller
 				form.$setUntouched?()
 				$state.go "editor", name: name if success isnt false
 
-		# Delte a net via the sidebar
+		@duplicateNet = (net, event) =>
+			event.stopPropagation()
+			@goToNet(netStorageService.duplicateNet(net))
+
+		# Delete a net via the sidebar
 		@deleteNet = (net, event) ->
 			$mdDialog.show $mdDialog.confirm
 				title: "Delete Net"

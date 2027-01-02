@@ -6,13 +6,11 @@ describe 'sidenav', ->
 		$provide.value '$mdSidenav', -> {close: angular.noop}
 		return
 
-	it 'opens only the copy when clicking Duplicate net in the sidebar', inject ($compile, $rootScope, $state, netStorageService) ->
+	it 'keeps Delete and leaves duplication to the File menu', inject ($compile, $rootScope) ->
 		scope = $rootScope.$new()
 		sidebar = $compile('<sidenav></sidenav>')(scope)
 		$rootScope.$digest()
-		sidebar[0].querySelector('[aria-label="Duplicate net"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))
-		expect(netStorageService.nets.length).toBe 2
-		expect($state.go.calls.count()).toBe 1
-		expect($state.go).toHaveBeenCalledWith('editor', {name: 'Copy of Sample Net'})
+		expect(sidebar[0].querySelector('[aria-label="Delete net"]')).not.toBeNull()
+		expect(sidebar[0].querySelector('[ng-click*="duplicateNet"]')).toBeNull()
 		scope.$destroy()
 		sidebar.remove()

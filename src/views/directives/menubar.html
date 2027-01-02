@@ -40,6 +40,12 @@
                </md-menu-item>
                <md-menu-divider></md-menu-divider>
                <md-menu-item class="md-indent">
+                  <ng-md-icon icon="content_copy" style="fill: rgba(0, 0, 0, .87)" size="20" aria-label="Duplicate"></ng-md-icon>
+                  <md-button ng-click="mb.releaseMenuFocus($event); mb.duplicateNet(net)">
+                     Duplicate Net
+                  </md-button>
+               </md-menu-item>
+               <md-menu-item class="md-indent">
                   <ng-md-icon icon="text_fields" style="fill: rgba(0, 0, 0, .87)" size="20" aria-label="Rename"></ng-md-icon>
                   <md-button ng-click="mb.releaseMenuFocus($event); mb.renameNet(net.name, $event)">
                      Rename Net

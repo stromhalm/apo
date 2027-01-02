@@ -31,6 +31,10 @@ class MenubarController extends Controller
 					success = netStorageService.addNet(newNet)
 					$state.go "editor", name: newNet.name if success isnt false
 
+		@duplicateNet = (net) ->
+			copy = netStorageService.duplicateNet(net)
+			$state.go "editor", name: copy.name
+
 		@renameNet = (oldName, event) -> renameDialogService.open(oldName, event)
 
 		@deleteNet = (net, event) ->

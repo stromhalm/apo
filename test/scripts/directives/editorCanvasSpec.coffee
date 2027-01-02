@@ -301,3 +301,27 @@ describe 'editorCanvas directive', ->
 		scope.$destroy()
 		expect(simulation.stop).toHaveBeenCalled()
 		expect(mockNet.simulation).toBeUndefined()
+
+	it 'excludes empty edge text from fit and export bounds in Chromium', inject (svgExportService) ->
+		pn = new PetriNet({name: 'PN'})
+		p = pn.addNode(new Place({x: 400, y: 300}))
+		t = pn.addNode(new Transition({x: 600, y: 300}))
+		edge = pn.addEdge(new PnEdge({source: p, target: t, right: 1}))
+		scope.net = pn
+		scope.$digest()
+		expect(svgElement.querySelector('.edge-label')).toBeNull()
+		xml = svgExportService.serialize(pn.name, svgElement)
+		doc = new DOMParser().parseFromString(xml, 'image/svg+xml')
+		expect(doc.documentElement.viewBox.baseVal.width).toBeLessThan 300
+		edge.right = 2
+		scope.$digest()
+		expect(svgElement.querySelector('.edge-label').textContent).toBe '2'
+
+	it 'reserves the toolbar height above the canvas', ->
+		layout = angular.element('<div class="editor-layout" style="height:500px"><div style="height:120px"></div></div>')
+		angular.element(document.body).append(layout)
+		layout.append(element)
+		try
+			expect(svgElement.clientHeight).toBe 380
+		finally
+			layout.remove()

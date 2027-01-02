@@ -76,9 +76,10 @@ class @Synthesizer extends @Analyzer
 			.replace("[k]-bounded", "#{inputOptions[1].value}-bounded")
 			.replace("[k]-marking", "#{inputOptions[2].value}-marking")
 			options.push(aptOption)
-		@handleResponse apt.getSynthesizedNet(aptNet, options), outputElements, formDialogService, (data) ->
+		@handleResponse apt.getSynthesizedNet(aptNet, options), outputElements, formDialogService, (data, showError) ->
 			if data.success
 				pn = converterService.getNetFromServerApt(data.pn)
+				return showError("Could not read the net returned by the APT server.") unless pn.type is "pn"
 				pn.name = inputOptions[0].value
 				netStorageService.addNet(pn)
 				formDialogService.close()

@@ -23,8 +23,9 @@ class @CoverabilityAnalyzer extends @Analyzer
 	# connect to angular-apt
 	analyze: (inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService) ->
 		aptNet = converterService.getServerAptFromNet(currentNet)
-		@handleResponse apt.getCoverabilityGraph(aptNet), outputElements, formDialogService, (data) ->
+		@handleResponse apt.getCoverabilityGraph(aptNet), outputElements, formDialogService, (data, showError) ->
 			covGraph = converterService.getNetFromServerApt(data.lts)
+			return showError("Could not read the net returned by the APT server.") unless covGraph.type is "lts"
 			covGraph.name = inputOptions[0].value
 			netStorageService.addNet(covGraph)
 			formDialogService.close()

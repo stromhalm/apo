@@ -33,7 +33,8 @@
                   ng-attr-id="{{ 'edge-label-path-' + edge.id + '-' + (edge.renderVersion || 0) }}"
                   ng-attr-d="{{ edge.getLabelPath() }}">
                </path>
-               <text class="label edge-label">
+               <!-- Empty text paths extend getBBox() to the origin in Chromium. -->
+               <text ng-if="edge.getLabelText()" class="label edge-label">
                   <textPath startOffset="50%" class="text" xlink:href="{{ '#edge-label-path-' + edge.id + '-' + (edge.renderVersion || 0) }}">{{ edge.getLabelText() }}</textPath>
                </text>
             </g>

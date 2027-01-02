@@ -50,7 +50,7 @@ class @Analyzer
 			formDialogService.scrollToBottom()
 
 		request.then(
-			(response) -> if response.data.error then showError(response.data.error) else onSuccess(response.data)
+			(response) -> if response.data.error then showError(response.data.error) else onSuccess(response.data, showError)
 			-> showError("Couldn't connect to server!")
 		)
 

@@ -17,7 +17,7 @@ licenses.push '@uirouter/angularjs/LICENSE', '@uirouter/core/LICENSE'
 
 testFiles = (scripts) ->
 	("dist/vendor/#{file}" for file in vendorJs).concat(
-		'node_modules/angular-mocks/angular-mocks.js', scripts, 'test/**/*.{coffee,js}'
+		'dist/styles/*.css', 'node_modules/angular-mocks/angular-mocks.js', scripts, 'test/**/*.{coffee,js}'
 	)
 
 # Build configurations

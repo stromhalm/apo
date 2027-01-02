@@ -162,7 +162,7 @@ class Converter extends Service
 				name = @getAptBlock("name", aptCode).split('"')[1]
 				switch @getAptBlock("type", aptCode).trim().split(/\s+/)[0]
 					when "LTS" then readTransitionSystem(name, aptCode)
-					when "PN" then readPetriNet(name, aptCode)
+					when "PN", "LPN" then readPetriNet(name, aptCode)
 					else false
 			catch error
 				false

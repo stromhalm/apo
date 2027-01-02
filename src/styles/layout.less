@@ -201,7 +201,18 @@ md-dialog {
 }
 
 .editor-layout {
-   height: 100%;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+
+	editor-canvas {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.canvas-surface {
+		display: block;
+	}
 }
 
 // Disable iOS zoom on input focus

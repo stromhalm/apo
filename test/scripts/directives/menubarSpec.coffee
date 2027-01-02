@@ -42,3 +42,11 @@ describe 'menubar controller', ->
 		edge.labelsLeft.push 'y'
 		menu.showAPT(ts)
 		expect(dialog.outputElements[0].value).toContain 'b y a'
+
+	it 'imports the LPN response returned by Normalize for a Petri net', inject ($controller, $rootScope, netStorageService) ->
+		code = '.name "Probe"\n.type LPN\n\n.places\np0\n\n.transitions\nt1[label="t1"]\n\n.flows\nt1: {1*p0} -> {}\n\n.initial_marking {3*p0}'
+		aptService.normalizeApt.and.returnValue({then: (callback) -> callback({data: {apt: code}})})
+		formElements = [{}, {value: code.replace('LPN', 'PN')}, {value: true}]
+		$rootScope.online = true
+		$controller('menubarControllerController').importAPT()
+		expect(netStorageService.getNetByName("Probe").type).toBe 'pn'

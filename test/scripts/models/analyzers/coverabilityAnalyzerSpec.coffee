@@ -31,3 +31,8 @@ describe 'CoverabilityAnalyzer', ->
 	it 'shows an error if the server is not reachable', ->
 		analyze (success, error) -> error()
 		expect(output.value for output in dialog.outputElements).toEqual ["Couldn't connect to server!"]
+
+	it 'reports unreadable graphs and keeps the dialog open', ->
+		analyze (success) -> success({data: {lts: 'invalid'}})
+		expect(dialog.outputElements[0].name).toBe 'Error'
+		expect(formDialogService.close).not.toHaveBeenCalled()

@@ -50,3 +50,19 @@ describe 'menubar controller', ->
 		$rootScope.online = true
 		$controller('menubarControllerController').importAPT()
 		expect(netStorageService.getNetByName("Probe").type).toBe 'pn'
+
+	it 'duplicates the open net once from File and opens the copy', inject ($compile, $rootScope, $state, netStorageService) ->
+		scope = $rootScope.$new()
+		scope.net = new TransitionSystem({name: 'Active TS'})
+		netStorageService.addNet(scope.net)
+		menu = $compile('<menubar></menubar>')(scope)
+		$rootScope.$digest()
+		file = menu[0].querySelector('md-menu-bar > md-menu')
+		actions = file.querySelectorAll('button[ng-click*="duplicateNet"]')
+		expect(actions.length).toBe 1
+		actions[0]?.click()
+		expect(netStorageService.getNetByName('Copy of Active TS').type).toBe 'lts'
+		expect($state.go.calls.count()).toBe 1
+		expect($state.go).toHaveBeenCalledWith('editor', {name: 'Copy of Active TS'})
+		scope.$destroy()
+		menu.remove()

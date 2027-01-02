@@ -137,3 +137,74 @@ describe 'converterService', ->
 		expect(pn.edges.length).toBe 1
 		expect(pn.fireTransition(pn.getNodeByText('go'))).toBe true
 		expect(pn.getNodeByText('p').tokens).toBe 5
+
+	describe 'node positions', ->
+		importNet = null
+		exportNet = null
+		beforeEach inject (converterService) ->
+			importNet = (code, originalCode) -> converterService.getNetFromApt(code, originalCode)
+			exportNet = (net, options) -> converterService.getAptFromNet(net, options)
+			return
+
+		petriNet = (place, transition = 't', name = 'p') ->
+			".name \"PN\"\n.type PN\n.places\n#{place}\n.transitions\n#{transition}\n.flows\nt: {#{name}} -> {}\n.initial_marking {#{name}}\n"
+
+		transitionSystem = (a, b = 'b') ->
+			".name \"TS\"\n.type LTS\n.states\n#{a}\n#{b}\n.labels\nx\n.arcs\na x b\n"
+
+		layout = (net) ->
+			([node.getText(), node.x, node.y, node.fixed] for node in net.nodes when node.type isnt 'initState')
+
+		it 'imports pinned and floating nodes of a petri net', ->
+			expect(layout(importNet(petriNet('p[x="300", y="-50"]', 't[label="go", x="20", y="-8.5", floating]')))).toEqual [
+				['p', 300, -50, true], ['go', 20, -8.5, false]
+			]
+			expect(layout(importNet(petriNet('p[floating="floating", x = "1", y = "2"]')))[0]).toEqual ['p', 1, 2, false]
+
+		it 'lets nodes without a valid position float', ->
+			for options in ['[x="1"]', '[x="1", y=""]', '[x="1", y="2a"]']
+				expect(layout(importNet(petriNet("p#{options}", "t#{options}")))).toEqual [['p', 0, 0, false], ['t', 0, 0, false]]
+
+		it 'keeps spaces and brackets in place names', ->
+			for name in ['p 1', 'p[a]', 'p[1]', 'p[n=1]', 'p[x=1]', 'p[a="b"]']
+				expect(layout(importNet(petriNet(name, 't', name)))[0]).toEqual [name, 0, 0, false]
+				expect(layout(importNet(petriNet("#{name}[x=\"1\", y=\"2\"]", 't', name)))[0]).toEqual [name, 1, 2, true]
+
+		it 'imports the positions and the initial state of a transition system', ->
+			for options in ['[initial, x="100", y="20"]', '[x="100", y="20", initial="true"]', ' [initial, x="100", y="20"]']
+				ts = importNet(transitionSystem("a#{options}", 'b[x="5", y="6", floating]'))
+				expect(layout(ts)).toEqual [['a', 100, 20, true], ['b', 5, 6, false]]
+				expect(ts.getInitState().getText()).toBe 'a'
+				[initNode] = (node for node in ts.nodes when node.type is 'initState')
+				expect([initNode.x, initNode.y]).toEqual [40, 20]
+
+		it 'takes the positions of a transition system from the original code if given', ->
+			normalized = transitionSystem('a[initial]')
+			original = transitionSystem('a[initial, x="100", y="20"]', 'b[x="5", y="6", floating]')
+			expect(layout(importNet(normalized, original))).toEqual [['a', 100, 20, true], ['b', 5, 6, false]]
+			original = '/* .states */\n' + transitionSystem('a[initial, x="100", y=20] // a[x="1", y="1"]\nb /* b */ [x=5, y=-6]', '')
+			expect(layout(importNet(normalized, original))).toEqual [['a', 100, 20, true], ['b', 5, -6, true]]
+			original = transitionSystem('a[initial, x="100", y="20"] b[x="5", y="6"]', '')
+			expect(layout(importNet(normalized, original))).toEqual [['a', 100, 20, true], ['b', 5, 6, true]]
+			original = '.name "TS".description "the .states a[x=1, y=1]".type LTS.states a[initial, x=100, y=20] b[x=5, y=6]'
+			expect(layout(importNet(normalized, original))).toEqual [['a', 100, 20, true], ['b', 5, 6, true]]
+			expect(layout(importNet(normalized, 'unreadable'))).toEqual [['a', 0, 0, false], ['b', 0, 0, false]]
+
+		it 'exports positions only on request', ->
+			pn = importNet(petriNet('p[x="300.4", y="-50"]', 't[x="1", y="2", floating]'))
+			expect(exportNet(pn)).toBe exportNet(importNet(petriNet('p')))
+			expect(exportNet(pn, {withPositions: true})).toContain 'p[x="300", y="-50"]\n'
+			expect(exportNet(pn, {withPositions: true})).toContain 't[x="1", y="2", floating]\n'
+
+		it 'never sends positions to the APT server', inject (converterService) ->
+			pn = importNet(petriNet('p[x="300", y="-50"]'))
+			expect(converterService.getServerAptFromNet(pn)).not.toContain 'x='
+
+		it 'preserves the layout when exporting and importing', ->
+			for net in [
+				importNet(petriNet('p 1[x="300", y="-50"]', 't[x="1", y="2", floating]', 'p 1'))
+				importNet(transitionSystem('a[initial, x="100", y="20"]', 'b[x="5", y="6", floating]'))
+			]
+				copy = importNet(exportNet(net, {withPositions: true}))
+				expect(layout(copy)).toEqual layout(net)
+				expect(copy.getInitState?()?.getText()).toBe net.getInitState?()?.getText()

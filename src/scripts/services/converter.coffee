@@ -47,7 +47,7 @@ class Converter extends Service
 			String(name).replace(/_x([0-9a-f]+)_/g, (match, code) -> String.fromCharCode(parseInt(code, 16)))
 
 		# Get APT code with names that are accepted by the APT server
-		@getServerAptFromNet = (net) -> @getAptFromNet(net, encodeName)
+		@getServerAptFromNet = (net) -> @getAptFromNet(net, {formatName: encodeName})
 
 		# Create a net from the APT server's response
 		@getNetFromServerApt = (aptCode) ->
@@ -61,8 +61,18 @@ class Converter extends Service
 				edge.labelsRight = (@decodeName(label) for label in edge.labelsRight)
 			net
 
-		@getAptFromNet = (net, formatName = (name) -> name) ->
+		@getAptFromNet = (net, {formatName, withPositions} = {}) ->
+			formatName ?= (name) -> name
 			getName = (node) -> formatName(node.getText())
+
+			# Nodes with their options, e.g. `a[initial, x="10", y="-20", floating]`.
+			# Positions are quoted because the APT server rejects negative numbers otherwise.
+			getNodeRow = (node, options = []) ->
+				if withPositions
+					options.push "x=\"#{Math.round(node.x)}\"", "y=\"#{Math.round(node.y)}\""
+					options.push "floating" unless node.fixed
+				getName(node) + if options.length then "[#{options.join(", ")}]" else ""
+
 			code = ""
 			rows = []
 			rows.push ".name \"#{net.name}\""
@@ -76,11 +86,7 @@ class Converter extends Service
 				rows.push ".states"
 				initState = net.getInitState()
 				for state in net.nodes when state.type is "state"
-					if state is initState
-						initial = "[initial]"
-					else
-						initial = ""
-					rows.push getName(state) + initial
+					rows.push getNodeRow(state, if state is initState then ["initial"] else [])
 				rows.push ""
 
 				# add labels
@@ -117,13 +123,13 @@ class Converter extends Service
 				# add places
 				rows.push ".places"
 				for place in net.nodes when place.type is "place"
-					rows.push getName(place)
+					rows.push getNodeRow(place)
 				rows.push ""
 
 				# add transitions
 				rows.push ".transitions"
 				for transition in net.nodes when transition.type is "transition"
-					rows.push getName(transition)
+					rows.push getNodeRow(transition)
 				rows.push ""
 
 				# add flows
@@ -157,15 +163,37 @@ class Converter extends Service
 			code += row + "\n" for row in rows
 			return code
 
-		@getNetFromApt = (aptCode) ->
+		# The original code is only needed for normalized code, which lacks the positions of transition systems
+		@getNetFromApt = (aptCode, originalCode = "") ->
 			try
 				name = @getAptBlock("name", aptCode).split('"')[1]
 				switch @getAptBlock("type", aptCode).trim().split(/\s+/)[0]
-					when "LTS" then readTransitionSystem(name, aptCode)
+					when "LTS" then readTransitionSystem(name, aptCode, originalCode)
 					when "PN", "LPN" then readPetriNet(name, aptCode)
 					else false
 			catch error
 				false
+
+		# Split a row like `p[x="10", y="-20", floating]` into its name and options. Names like `p[n=1]` are possible,
+		# so brackets only hold options if there is a quoted position.
+		readRow = (row) ->
+			[match, name, list] = row.match(/^(.*?)\s*\[((?:"[^"]*"|[^"\]])*\bx\s*=\s*"[^"]*"(?:"[^"]*"|[^"\]])*)\]$/) ? [row, row, ""]
+			{name, options: readOptions(list)}
+
+		readOptions = (list) ->
+			options = {}
+			for option in list.match(/(?:"[^"]*"|[^",])+/g) ? []
+				[key, value = "true"] = option.split("=")
+				options[key.trim()] = value.trim().replace(/^"(.*)"$/, "$1")
+			options
+
+		# Nodes stay at their position unless they are marked as floating
+		setPosition = (node, {x, y, floating = "false"}) ->
+			return false unless x and y and isFinite(x) and isFinite(y)
+			node.x = node.px = Number(x)
+			node.y = node.py = Number(y)
+			node.fixed = floating is "false"
+			true
 
 		# Opposite directions share a single editor edge.
 		findEdge = (net, source, target) ->
@@ -183,14 +211,34 @@ class Converter extends Service
 				edge.left = 1
 				edge.labelsLeft.push(label)
 
-		readTransitionSystem = (name, code) =>
+		setStatePosition = (net, state, options) ->
+			return unless state and setPosition(state, options)
+			# Place the hidden node of the initial arrow next to its state
+			for edge in net.edges when edge.type is "tsInitEdge" and edge.target is state
+				edge.source.x = edge.source.px = state.x - edge.length
+				edge.source.y = edge.source.py = state.y
+			return
+
+		# Code for the APT server has simple names, but can contain comments and several states per line
+		readOriginalPositions = (net, states, code) ->
+			code = code.replace(/("[^"]*")|\/\/.*|\/\*[^]*?\*\//g, (match, text) -> text ? " ")
+			# Skip quoted texts like the description
+			pattern = /"[^"]*"|(\w+)\s*\[((?:"[^"]*"|[^"\]])*)\]/g
+			while match = pattern.exec(code)
+				setStatePosition(net, states.get(match[1]), readOptions(match[2])) if match[1]
+			return
+
+		readTransitionSystem = (name, code, originalCode) =>
 			net = new TransitionSystem({name})
 			states = new Map()
 			for row in @getAptBlockRows("states", code)
-				label = row.split(/\s+/)[0].replace(/\[initial(?:="true")?\]/, "")
+				{name: stateName, options} = readRow(row)
+				label = stateName.split(/\s+/)[0].replace(/\[initial(?:="true")?\]/, "")
 				state = net.addState({label})
 				states.set(label, state)
-				net.setInitState(state) if /\[initial(?:="true")?\]/.test(row)
+				net.setInitState(state) if options.initial is "true" or /\[initial(?:="true")?\]/.test(row)
+				setStatePosition(net, state, options)
+			readOriginalPositions(net, states, originalCode)
 
 			for row in @getAptBlockRows("arcs", code)
 				[from, label, to] = row.split(/\s+/)
@@ -214,14 +262,19 @@ class Converter extends Service
 			net = new PetriNet({name})
 			places = new Map()
 			transitions = new Map()
-			for label in @getAptBlockRows("places", code)
-				places.set(label, net.addNode(new Place({label})))
+			for row in @getAptBlockRows("places", code)
+				{name: label, options} = readRow(row)
+				place = net.addNode(new Place({label}))
+				setPosition(place, options)
+				places.set(label, place)
 
 			# Flows refer to transition IDs regardless of the displayed label.
 			for row in @getAptBlockRows("transitions", code)
 				id = row.split(/[\s\[]/)[0]
 				label = row.match(/label="([^"]*)"/)?[1] ? id
-				transitions.set(id, net.addNode(new Transition({label})))
+				transition = net.addNode(new Transition({label}))
+				setPosition(transition, readRow(row).options)
+				transitions.set(id, transition)
 
 			for row in @getAptBlockRows("flows", code)
 				[match, id, preset, postset] = row.match(/^(.+?):\s*\{([^}]*)\}\s*->\s*\{([^}]*)\}/)

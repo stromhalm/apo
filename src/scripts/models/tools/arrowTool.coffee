@@ -27,12 +27,14 @@ class @ArrowTool extends @Tool
 		for edge in net.edges when edge.source is mouseDownNode and edge.target is mouseUpNode
 			existingLeftEdge = edge
 		if existingLeftEdge
+			return if existingLeftEdge.right >= 1
 			existingLeftEdge.right = 1
 			markEdgeChanged(existingLeftEdge)
 		else
 			for edge in net.edges when edge.source is mouseUpNode and edge.target is mouseDownNode
 				existingRightEdge = edge
 			if existingRightEdge
+				return if existingRightEdge.left >= 1
 				existingRightEdge.left = 1
 				markEdgeChanged(existingRightEdge)
 		

@@ -212,3 +212,16 @@ describe 'editorCanvas directive', ->
 		scope.$digest()
 		expect(ts.simulation.nodes.calls.mostRecent().args[0]).toBe ts.nodes
 		expect(ts.simulation.links.calls.mostRecent().args[0]).toBe ts.edges
+
+	it 'deletes a self-loop without deleting the state or its other arrows', ->
+		ts = new TransitionSystem({name: 'TS'})
+		state = ts.addState({label: 'a', labelsToSelf: ['x']})
+		ts.setInitState(state)
+		ts.setActiveTool(new DeleteTool())
+		scope.net = ts
+		scope.$digest()
+
+		svgElement.querySelector('.self-edge').dispatchEvent(new MouseEvent('click', {bubbles: true}))
+		expect(state.labelsToSelf).toEqual []
+		expect(ts.getInitState()).toBe state
+		expect(svgElement.querySelector('.self-edge')).toBeNull()

@@ -46,6 +46,11 @@ class MenubarController extends Controller
 			)
 
 		@showAPT = (net, event) ->
+			if error = net.aptError?()
+				return formDialogService.runDialog
+					title: "APT Export"
+					event: event
+					staticError: -> error
 			formDialogService.runDialog({
 				title: "APT Export"
 				ok: "download"
@@ -103,33 +108,25 @@ class MenubarController extends Controller
 			.then (formElements) ->
 				if formElements
 
-					# Normalize online?
-					if formElements[2].value is true and $rootScope.online
-						aptService.normalizeApt(formElements[1].value).then (response) ->
-							
-							if response.data.error
-								$mdDialog.show(
-									$mdDialog.alert
-										title: "Syntax Error"
-										textContent: response.data.error
-										ok: "OK"
-								)
-							else
-								net = converterService.getNetFromApt(response.data.apt)
-								netStorageService.addNet(net)
-								$state.go "editor", name: net.name
+					showError = (message) ->
+						$mdDialog.show $mdDialog.alert
+							title: "APT Import"
+							textContent: message
+							ok: "OK"
+
+					importCode = (code) ->
+						net = converterService.getNetFromApt(code)
+						return showError("Check the APT syntax and node references.") unless net
+						return showError("Check the net name.") unless netStorageService.addNet(net)
+						$state.go "editor", name: net.name
+
+					if formElements[2].value and $rootScope.online
+						aptService.normalizeApt(formElements[1].value).then(
+							(response) -> if response.data.error then showError(response.data.error) else importCode(response.data.apt)
+							-> showError("Couldn't connect to the APT server.")
+						)
 					else
-						net = converterService.getNetFromApt(formElements[1].value)
-						if not net
-							$mdDialog.show(
-								$mdDialog.alert
-									title: "Syntax Error"
-									textContent: "Couldn't import the net because of syntax errors in the apt code"
-									ok: "OK"
-							)
-						else
-							netStorageService.addNet(net)
-							$state.go "editor", name: net.name
+						importCode(formElements[1].value)
 
 		@startAnalyzer = (analyzer, net, event) ->
 			analyzer.run(aptService, netStorageService, converterService, net, formDialogService, event, $rootScope.online)

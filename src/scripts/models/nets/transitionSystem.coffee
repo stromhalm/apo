@@ -41,6 +41,18 @@ class @TransitionSystem extends @Net
 		if isInitState
 			super(node) for node in @nodes when node.type is "initState"
 
+	deleteEdge: (edge) ->
+		if edge.type is "tsInitEdge" then @deleteNode(edge.source) else super(edge)
+
+	# Every drawn direction needs at least one label to be representable in APT.
+	aptError: ->
+		for edge in @edges when edge.type is "tsEdge"
+			if edge.right and not edge.labelsRight.length
+				return "Add a label to #{edge.source.getText()} → #{edge.target.getText()} first."
+			if edge.left and not edge.labelsLeft.length
+				return "Add a label to #{edge.target.getText()} → #{edge.source.getText()} first."
+		false
+
 	# Get the nets init state
 	getInitState: ->
 		for node in @nodes when node.type is "initState"

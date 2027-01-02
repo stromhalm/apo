@@ -188,8 +188,9 @@ class EditorCanvasController extends Controller
 				.start()
 			resize()
 		$scope.net.refresh()
-		# Refresh layout when the number of nodes/edges changes
-		$scope.$watchGroup ['net.nodes.length', 'net.edges.length'], $scope.net.refresh
+		# Refresh layout when nodes/edges are added or deleted. Deleting creates new arrays, so this also
+		# covers changes that keep the number of nodes, like moving the init state.
+		$scope.$watchGroup ['net.nodes', 'net.edges', 'net.nodes.length', 'net.edges.length'], $scope.net.refresh
 
 		getDragLine = ->
 			dragLine = d3.select('.editor-canvas .dragline')

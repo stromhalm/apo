@@ -68,7 +68,7 @@ class @Synthesizer extends @Analyzer
 
 	# connect to angular-apt
 	analyze: (inputOptions, outputElements, currentNet, apt, converterService, netStorageService, formDialogService) ->
-		aptNet = converterService.getAptFromNet(currentNet)
+		aptNet = converterService.getServerAptFromNet(currentNet)
 		options = []
 
 		for option in inputOptions[3].value
@@ -76,11 +76,9 @@ class @Synthesizer extends @Analyzer
 			.replace("[k]-bounded", "#{inputOptions[1].value}-bounded")
 			.replace("[k]-marking", "#{inputOptions[2].value}-marking")
 			options.push(aptOption)
-		apt.getSynthesizedNet(aptNet, options)
-		.then (response) ->
-			aptPn = response.data.pn
-			if response.data.success
-				pn = converterService.getNetFromApt(aptPn)
+		@handleResponse apt.getSynthesizedNet(aptNet, options), outputElements, formDialogService, (data) ->
+			if data.success
+				pn = converterService.getNetFromServerApt(data.pn)
 				pn.name = inputOptions[0].value
 				netStorageService.addNet(pn)
 				formDialogService.close()
@@ -98,7 +96,7 @@ class @Synthesizer extends @Analyzer
 				outputElements.push(
 					{
 						name: "Failed state separation problems"
-						value: response.data.failedStateSeparationProblems
+						value: converterService.decodeName(data.failedStateSeparationProblems)
 						type: "text"
 						touched: true
 						validation: -> "" #false
@@ -107,7 +105,7 @@ class @Synthesizer extends @Analyzer
 				outputElements.push(
 					{
 						name: "Failed event state separation problems"
-						value: response.data.failedEventStateSeparationProblems
+						value: converterService.decodeName(data.failedEventStateSeparationProblems)
 						type: "text"
 						touched: true
 						validation: -> false

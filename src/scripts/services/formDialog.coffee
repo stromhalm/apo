@@ -3,7 +3,7 @@
 ###
 
 class FormDialog extends Service
-	constructor: ($mdDialog, $location, $anchorScroll) ->
+	constructor: ($mdDialog, $anchorScroll) ->
 
 		# Shows a new dialog. All otions are optional.
 		@runDialog = (options) ->
@@ -50,9 +50,7 @@ class FormDialog extends Service
 		@close = -> $mdDialog.hide(null)
 
 		# Scroll to the bottom of the dialog (used to highlight new output elements)
-		@scrollToBottom = ->
-			$location.hash('form-bottom')
-			$anchorScroll()
+		@scrollToBottom = -> $anchorScroll('form-bottom')
 
 
 ###

@@ -4,7 +4,7 @@
 ###
 
 class MenubarController extends Controller
-	constructor: ($mdDialog, netStorageService, $state, aptService, $http, formDialogService, converterService, renameDialogService, $timeout, $rootScope) ->
+	constructor: ($mdDialog, netStorageService, $state, aptService, svgExportService, formDialogService, converterService, renameDialogService, $timeout, $rootScope) ->
 
 		@releaseMenuFocus = (event) ->
 			button = event?.currentTarget ? event?.target?.closest?('button')
@@ -74,6 +74,9 @@ class MenubarController extends Controller
 					document.body.removeChild(element)
 					return false # do not close dialog after download
 			})
+
+		@exportSVG = (net) ->
+			svgExportService.download(net.name, document.querySelector('.editor-canvas .canvas-surface'))
 
 		@importAPT = (event) ->
 			formDialogService.runDialog({

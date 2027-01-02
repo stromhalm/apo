@@ -195,7 +195,7 @@ class EditorCanvasController extends Controller
 			dragLine = d3.select('.editor-canvas .dragline')
 
 		clearDragLine = ->
-			getDragLine().classed('hidden', true).style('marker-start', '').style('marker-end', '')
+			getDragLine().attr('d', null).classed('hidden', true).style('marker-start', '').style('marker-end', '')
 
 		resetMouseVars = ->
 			mouseDownNode = null
@@ -234,7 +234,7 @@ class EditorCanvasController extends Controller
 			cancelZoomAnimation()
 
 			startScale = $scope.viewport.scale
-			targetScale = EditorViewport.clampScale(startScale * factor)
+			targetScale = $scope.viewport.clampScale(startScale * factor)
 			return if targetScale is startScale
 
 			startedAt = null
@@ -395,7 +395,7 @@ class EditorCanvasController extends Controller
 			distance = getTouchDistance(event)
 			return if not midpoint or distance is 0 or pinchState.distance is 0 or not pinchState.anchorPoint
 			rect = getSvgRect()
-			nextScale = EditorViewport.clampScale(pinchState.scale * distance / pinchState.distance)
+			nextScale = $scope.viewport.clampScale(pinchState.scale * distance / pinchState.distance)
 			left = rect?.left ? 0
 			top = rect?.top ? 0
 			$scope.viewport.scale = nextScale
@@ -537,6 +537,11 @@ class EditorCanvasController extends Controller
 			return if not event
 			event.preventDefault()
 			event.stopPropagation()
+
+		$scope.zoomToFit = (event) ->
+			stopEvent(event)
+			cancelZoomAnimation()
+			$scope.viewport.fit(getSvgElement().querySelector('.viewport').getBBox(), getSvgRect())
 
 		$scope.zoomIn = (event) ->
 			stopEvent(event)

@@ -18,7 +18,7 @@ class @ArrowTool extends @Tool
 			edge.renderVersion = (edge.renderVersion ? 0) + 1
 			edge
 		return if not mouseDownNode
-		dragLine.classed('hidden', true).style('marker-start', '').style('marker-end', '') # needed by FF
+		dragLine.attr('d', null).classed('hidden', true).style('marker-start', '').style('marker-end', '') # needed by FF
 
 		# check for drag-to-self
 		if mouseUpNode == mouseDownNode
